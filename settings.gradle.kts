@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "HeadPOV"
+rootProject.name = "BudsPOV"
 include(":app")

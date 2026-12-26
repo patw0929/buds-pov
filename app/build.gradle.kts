@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "com.headpov"
+    namespace = "com.budspov"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.headpov"
+        applicationId = "com.budspov"
         minSdk = 33
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.6.2"
+        versionCode = 9
+        versionName = "0.7"
     }
     packaging { resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}") }
 }

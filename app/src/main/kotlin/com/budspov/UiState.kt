@@ -1,0 +1,128 @@
+package com.budspov
+
+/** 要顯示的文字：資源編號和參數，參數可以是另一段文字。畫面才轉成目前的語言。 */
+data class Msg(val id: Int, val args: List<Any> = emptyList()) {
+    constructor(id: Int, vararg a: Any) : this(id, a.toList())
+}
+
+/** 使用者按下按鈕後要做的事，由 MainActivity 執行。 */
+enum class Act {
+    NONE, PASS_COMPAT, ALLOW_BLUETOOTH, PAIR, OPEN_ADB, START_HELPER, BLUETOOTH, APP_SETTINGS, CONNECT, DISCONNECT,
+    CALIBRATE, CANCEL_CALIBRATION, START, STOP, RECENTER, TEST_MOVE, SAVE_LOG,
+}
+
+/** 從「更多」進去的頁面。 */
+enum class Page { MORE, PREFS, DIAGNOSTICS, LOGS, SUPPORT, LICENSES }
+
+enum class Tone { PLAIN, OK, WARN, BAD }
+
+data class Btn(val text: Msg, val act: Act, val enabled: Boolean = true)
+data class Banner(val text: Msg, val tone: Tone = Tone.WARN)
+data class Row(val label: Msg, val value: Msg, val tone: Tone)
+
+enum class StepStatus { DONE, CURRENT, NEXT }
+data class GuideStep(val title: Msg, val sub: Msg, val status: StepStatus)
+
+/** 目前該顯示的畫面。內容相同就不必重畫；每秒變很多次的角度放在 [Live]。 */
+sealed class Screen {
+    data class Compatibility(val rows: List<Row>, val banner: Banner?, val main: Btn) : Screen()
+    data class PairGuide(
+        val title: Msg, val body: Msg, val steps: List<GuideStep>, val banner: Banner?, val main: Btn, val second: Btn?,
+    ) : Screen()
+    data class Setup(
+        val title: Msg, val body: Msg, val headOn: Boolean, val cameraOn: Boolean, val rows: List<Row>,
+        val banner: Banner?, val main: Btn, val second: Btn?,
+    ) : Screen()
+
+    /** [done] 是七步裡完成了幾步。 */
+    data class Calibrating(val title: Msg, val body: Msg, val step: Calibrator.Step, val done: Int, val banner: Banner?) : Screen()
+    data class Ready(val banner: Banner?, val main: Btn) : Screen()
+
+    /** 等頭停穩、跟隨中、暫停共用一個畫面，切換時停止鈕才不會被換掉。 */
+    data class Running(val phase: Phase, val title: Msg, val body: Msg?, val showHandle: Boolean, val stop: StopHold) : Screen()
+
+    /** 回中或 10° 測試：雲台正在動，停止一律單擊。 */
+    data class Moving(val title: Msg, val body: Msg) : Screen()
+    data class Stopped(
+        val title: Msg, val body: Msg, val banner: Banner?, val offerSave: Boolean, val saved: Boolean, val main: Btn, val more: Boolean,
+    ) : Screen()
+    data class More(val canTest: Boolean, val cameraActive: Boolean, val banner: Banner?, val logs: Int) : Screen()
+    data class Preferences(val prefs: Prefs, val language: String) : Screen()
+    data object Diagnostics : Screen()
+    data class Logs(val count: Int, val last: String?, val banner: Banner?) : Screen()
+    data object Support : Screen()
+    data object Licenses : Screen()
+}
+
+enum class Phase { CENTERING, FOLLOWING, PAUSED }
+
+/** 停止鈕要按多久；鎖定時一律要按 [LOCKED]，但永遠停得了。 */
+enum class StopHold(val ms: Long) { TAP(0), HOLD(400), LOCKED(1500) }
+
+/** 一直在變的數值，每次更新都直接交給畫面。 */
+class Live(
+    val look: Look? = null,
+    val pose: Pose? = null,
+    val headRate: Double = 0.0,
+    val headSpeed: Double = 0.0,
+    val headAgeMs: Long? = null,
+    val poseRate: Double = 0.0,
+    val helper: Boolean = false,
+    val sensor: Boolean = false,
+    val calibrationError: Double? = null,
+    val speedLimit: Double = 0.0,
+)
+
+/** 手機上配對過的耳機。 */
+enum class HeadsetCheck { NO_PERMISSION, NONE, NO_HEAD_TRACKING, UNTESTED, KNOWN }
+
+/** 補接耳機通道的進度。 */
+enum class HeadIssue { REREGISTERING, RESTARTING, CONNECTING, WAITING_DATA, NO_HEADSET, SWITCHED_OFF, FAILED, TAP_EARBUDS }
+
+/** 校正失效的原因。 */
+enum class CalibrationLost { DATA_GAP, RECONNECTED, RESET }
+
+data class CameraStatus(
+    val state: CameraSession.State, val stage: CameraStage, val issue: CameraIssue? = null, val detail: String = "", val vpn: Boolean = false,
+)
+
+data class PoseStatus(val canFollow: Boolean, val inReach: Boolean)
+data class LastRun(val job: CameraSession.Job, val result: RunResult)
+
+/** 決定畫面需要的全部狀態。 */
+data class UiInput(
+    val page: Page? = null,
+    val prefs: Prefs = Prefs(),
+    val language: String = "",
+    val androidRelease: String = "",
+    val compatPassed: Boolean = true,
+    val headset: HeadsetCheck = HeadsetCheck.KNOWN,
+    val headsetName: String = "",
+    val unlock: HeadUnlock.State = HeadUnlock.State.DONE,
+    val paired: Boolean = true,
+    /** 上次確認時需要使用者處理；正在重試時先留在引導畫面，避免閃來閃去。 */
+    val guidePending: Boolean = false,
+    val note: HelperStore.Note? = null,
+    val sensor: Boolean = true,
+    val headData: Boolean = true,
+    val headIssue: HeadIssue? = null,
+    val drifting: Boolean = false,
+    val bluetoothDenied: Boolean = false,
+    /** null 代表還沒連過或已經中斷。 */
+    val camera: CameraStatus? = null,
+    val pose: PoseStatus? = null,
+    val job: CameraSession.Job = CameraSession.Job.NONE,
+    val run: RunState = RunState(centering = true),
+    val locked: Boolean = false,
+    val step: Calibrator.Step? = null,
+    val unresponsive: Boolean = false,
+    val calibrated: Boolean = false,
+    val gestureIssue: GestureIssue? = null,
+    val calibrationLost: CalibrationLost? = null,
+    val last: LastRun? = null,
+    val moveResult: RunResult? = null,
+    val logSaved: Boolean = false,
+    val logs: Int = 0,
+    val lastLog: String? = null,
+    val logProblem: Incidents.Problem? = null,
+)
