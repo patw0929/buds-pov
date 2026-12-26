@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "buds2pocket"
+rootProject.name = "HeadPOV"
 include(":app")

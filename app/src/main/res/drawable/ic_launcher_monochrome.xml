@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 圖示 A · 光學視界。外圈 54 單位會被桌面裁掉。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="324"
+    android:viewportHeight="324">
+    <path android:pathData="M88,162 a74,74 0 1,0 148,0 a74,74 0 1,0 -148,0 Z" android:strokeColor="#FFFFFF" android:strokeWidth="5" />
+    <group android:translateX="160" android:translateY="160" android:scaleX="0.9" android:scaleY="0.9">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M-24,44 V18 C-34,10 -39,-3 -38,-17 C-36,-36 -21,-49 -1,-49 C18,-49 32,-37 34,-20 C35,-16 36,-14 38,-10 L44,0 C46,4 44,8 39,8 H35 V17 C35,25 29,30 21,30 H17 V44 Z M-14,-32 h24 a8,8 0 0,1 8,8 v13 a8,8 0 0,1 -8,8 h-24 a8,8 0 0,1 -8,-8 v-13 a8,8 0 0,1 8,-8 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M-2.5,-17.5 a7.5,7.5 0 1,0 15.0,0 a7.5,7.5 0 1,0 -15.0,0 Z" />
+    </group>
+</vector>

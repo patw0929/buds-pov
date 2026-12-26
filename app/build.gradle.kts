@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace = "com.buds2pocket"
+    namespace = "com.headpov"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.buds2pocket"
+        applicationId = "com.headpov"
         minSdk = 33
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 8
+        versionName = "0.6.2"
     }
     packaging { resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}") }
 }

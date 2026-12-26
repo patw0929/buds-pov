@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 圖示 A · 光學視界。外圈 54 單位會被桌面裁掉。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="324"
+    android:viewportHeight="324">
+    <path android:pathData="M0,0h324v324h-324z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="162" android:centerY="101" android:gradientRadius="190">
+                <item android:offset="0" android:color="#FF222825" />
+                <item android:offset="0.55" android:color="#FF111413" />
+                <item android:offset="1" android:color="#FF070808" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M66,162 a96,96 0 1,0 192,0 a96,96 0 1,0 -192,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="162" android:centerY="158" android:gradientRadius="96">
+                <item android:offset="0" android:color="#572CE099" />
+                <item android:offset="0.65" android:color="#1A12A670" />
+                <item android:offset="1" android:color="#000A3D2E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
