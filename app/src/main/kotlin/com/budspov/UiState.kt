@@ -84,6 +84,7 @@ enum class CalibrationLost { DATA_GAP, RECONNECTED, RESET }
 
 data class CameraStatus(
     val state: CameraSession.State, val stage: CameraStage, val issue: CameraIssue? = null, val detail: String = "", val vpn: Boolean = false,
+    val model: CameraModel? = null,
 )
 
 data class PoseStatus(val canFollow: Boolean, val inReach: Boolean)

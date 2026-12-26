@@ -648,7 +648,7 @@ class MainActivity : Activity(), UiActions {
                 headIssue = if (sensor != null && s == null && hidStall.exhausted) HeadIssue.TAP_EARBUDS else headIssue,
                 drifting = headInput?.drifting == true,
                 bluetoothDenied = bluetoothDenied,
-                camera = c?.let { CameraStatus(it.state, it.stage, it.issue, it.detail, it.vpnActive) },
+                camera = c?.let { CameraStatus(it.state, it.stage, it.issue, it.detail, it.vpnActive, it.model) },
                 pose = pose?.let { PoseStatus(it.canFollow, it.inReach) },
                 job = job,
                 run = c?.runState ?: RunState(centering = true),

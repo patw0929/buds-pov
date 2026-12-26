@@ -52,6 +52,20 @@ class UiMapperTest {
     }
 
     @Test
+    fun untestedCamerasWorkButAreFlagged() {
+        for (m in CameraModel.entries) {
+            val c = on.copy(model = m)
+            val warning = Banner(Msg(if (m == CameraModel.POCKET_3) R.string.banner_untested_mode else R.string.banner_untested, m.label)).takeIf { !m.verified }
+            assertEquals(warning, of<Screen.Setup>(UiInput(camera = c, pose = good)).banner)
+            val v = of<Screen.Ready>(ready.copy(camera = c))
+            assertEquals(warning, v.banner)
+            assertEquals(Act.START, v.main.act)
+            // 真正的問題要優先顯示
+            assertEquals(Banner(Msg(R.string.banner_mode)), of<Screen.Ready>(ready.copy(camera = c, pose = fpv)).banner)
+        }
+    }
+
+    @Test
     fun wrongModeBlocksStartUntilSwitchedBack() {
         val v = of<Screen.Ready>(ready.copy(pose = fpv))
         assertFalse(v.main.enabled)

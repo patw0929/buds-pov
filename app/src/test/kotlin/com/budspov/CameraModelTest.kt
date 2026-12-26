@@ -21,11 +21,10 @@ class CameraModelTest {
     @Test
     fun onlyPocket4IsVerified() {
         assertEquals(listOf(CameraModel.POCKET_4), CameraModel.entries.filter { it.verified })
-        assertTrue(CameraModel.entries.all { it.verified == (it.range != null) })
-        assertEquals(GimbalRange(-48.0..225.0, -44.0..70.0), CameraModel.POCKET_4.range)
+        assertTrue(CameraModel.entries.all { it.range == GimbalRange(-48.0..225.0, -44.0..70.0) })
     }
 
-    /** App 能連的相機和公開的清單要一致。 */
+    /** 測試過的相機和公開的清單要一致。 */
     @Test
     fun publishedListMatchesVerifiedModels() {
         val cameras = java.io.File("../SUPPORTED_DEVICES.md").readText().substringAfter("## 相機").substringBefore("\n## ")
@@ -33,16 +32,43 @@ class CameraModelTest {
         assertEquals(CameraModel.entries.filter { it.verified }.map { it.label }, cameras)
     }
 
+    private fun seen(name: String, code: Int? = null) = CameraModel.Seen(name, code)
+
     @Test
-    fun aLoneUntestedCameraIsBlocked() {
-        for (n in listOf("OsmoPocket4P-1", "OsmoPocket3-1", "OsmoAction5", "DJI ?"))
-            assertEquals(Choice.Unsupported(listOf(n)), CameraModel.choose(listOf(n)))
+    fun theCodeWinsOverTheName() {
+        assertEquals(CameraModel.POCKET_4, CameraModel.of(seen("Pat's camera", 0x21)))
+        assertEquals(CameraModel.POCKET_4P, CameraModel.of(seen("OsmoPocket4", 0x22)))
+        assertEquals(CameraModel.POCKET_3, CameraModel.of(seen("OsmoPocket4", 0x20)))
+        assertNull("別的機型改名成 Pocket 4 也不能連", CameraModel.of(seen("OsmoPocket4", 0x18)))
+        assertEquals("沒有代碼才看名稱", CameraModel.POCKET_3, CameraModel.of(seen("OsmoPocket3-1")))
+        assertNull(CameraModel.of(seen("Pat's camera")))
+    }
+
+    @Test
+    fun readsTheCodeFromTheAdvertisement() {
+        fun hex(s: String) = s.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+        assertEquals(0x20, BleAdvert.modelCode(hex("20 00 01 02")))
+        // 新格式：前兩個位元組是 0，產品類型在第 10–11 個
+        assertEquals(0x21, BleAdvert.modelCode(hex("00 00 00 00 00 04 00 00 00 00 DB 00")))
+        assertEquals(0x22, BleAdvert.modelCode(hex("00 00 00 00 00 04 00 00 00 00 DA 00 01")))
+        assertEquals(0x20, BleAdvert.modelCode(hex("00 00 00 00 00 04 00 00 00 00 91 00")))
+        val other = BleAdvert.modelCode(hex("00 00 00 00 00 04 00 00 00 00 21 00"))
+        assertNull("產品類型 0x21 不是機型代碼 0x21", CameraModel.of(seen("OsmoPocket4", other)))
+        for (p in listOf(ByteArray(0), hex("21"), hex("00 00"), hex("00 00 00 00 00 04 00 00 00 00 DB"), ByteArray(12)))
+            assertNull(BleAdvert.modelCode(p))
+    }
+
+    @Test
+    fun unknownCamerasAreBlocked() {
+        for (n in listOf("OsmoAction5", "DJI ?"))
+            assertEquals(Choice.Unsupported(listOf(n)), CameraModel.choose(listOf(seen(n))))
         assertEquals(Choice.Unsupported(emptyList()), CameraModel.choose(emptyList()))
     }
 
     @Test
-    fun picksTheOnlyPocket4() {
-        assertEquals(Choice.Use(1), CameraModel.choose(listOf("OsmoPocket4P-1", "OsmoPocket4-2", "OsmoAction5")))
-        assertEquals(Choice.Many(listOf("OsmoPocket4-1", "OsmoPocket4-2")), CameraModel.choose(listOf("OsmoPocket4-1", "OsmoPocket4-2")))
+    fun picksTheOnlyUsableCamera() {
+        assertEquals(Choice.Use(0), CameraModel.choose(listOf(seen("OsmoPocket3-1"))))
+        assertEquals(Choice.Use(1), CameraModel.choose(listOf(seen("OsmoAction5"), seen("Pat", 0x21))))
+        assertEquals(Choice.Many(listOf("OsmoPocket4P-1", "Pat")), CameraModel.choose(listOf(seen("OsmoPocket4P-1"), seen("Pat", 0x21))))
     }
 }

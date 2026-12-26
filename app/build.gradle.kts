@@ -10,8 +10,8 @@ android {
         applicationId = "com.budspov"
         minSdk = 33
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.7"
+        versionCode = 10
+        versionName = "0.8"
     }
     packaging { resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}") }
 }

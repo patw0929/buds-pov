@@ -54,6 +54,7 @@ class CameraSession(context: Context) : Closeable {
 
     private val ble = BleLink(context.applicationContext, ::status)
     private val wifi = CameraWifiJoiner(context.applicationContext)
+    val model get() = ble.model
 
     init {
         thread(isDaemon = true, name = "camera-session") {

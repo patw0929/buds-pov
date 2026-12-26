@@ -142,11 +142,15 @@ object UiMapper {
         else -> null
     }
 
+    /** 連上的相機不是我們測試過的機型。 */
+    private fun untested(i: UiInput) = i.camera?.takeIf { it.state == State.CONNECTED }?.model?.takeIf { !it.verified }
+        ?.let { Banner(Msg(if (it.reportsMode) R.string.banner_untested else R.string.banner_untested_mode, it.label)) }
+
     private fun logProblem(i: UiInput) = i.logProblem?.let {
         Banner(Msg(if (it == Incidents.Problem.FULL) R.string.logs_full else R.string.logs_write), Tone.BAD)
     }
 
-    private fun ready(i: UiInput) = Screen.Ready(problem(i) ?: helperReminder(i) ?: logProblem(i), start(i))
+    private fun ready(i: UiInput) = Screen.Ready(problem(i) ?: untested(i) ?: helperReminder(i) ?: logProblem(i), start(i))
 
     // ---- 準備 ----
 
@@ -294,7 +298,7 @@ object UiMapper {
                     }
                 )
             )
-            else -> helperReminder(i) ?: logProblem(i)
+            else -> untested(i) ?: helperReminder(i) ?: logProblem(i)
         }
         val bluetooth = Btn(Msg(R.string.btn_bluetooth), Act.BLUETOOTH)
         return Screen.Setup(

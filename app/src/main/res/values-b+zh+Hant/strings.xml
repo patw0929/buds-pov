@@ -18,7 +18,7 @@
 
     <!-- 相容性 -->
     <string name="compat_title">先確認裝置</string>
-    <string name="compat_body">先檢查手機、耳機和相機能不能用。沒確認過的相機不會連線，也不會轉動。</string>
+    <string name="compat_body">先檢查手機、耳機和相機能不能用。認不出機型的相機不會連線，也不會轉動。</string>
     <string name="compat_android">Android 系統</string>
     <string name="compat_android_ok">Android %s 符合</string>
     <string name="compat_headset">藍牙耳機</string>
@@ -104,7 +104,7 @@
     <string name="issue_wifi_off">請先打開手機的 Wi-Fi。</string>
     <string name="issue_not_found">找不到相機。把相機開機、靠近手機，並關掉 DJI Mimo。</string>
     <string name="issue_multiple">附近有多台可以連的相機：%s。請只開一台。</string>
-    <string name="issue_unsupported">找到的是 %s，不是確認過的機型，所以不連線。改過相機名稱的話，請改回來。</string>
+    <string name="issue_unsupported">找到的是 %s，不是可以連的機型，所以不連線。</string>
     <string name="issue_bluetooth_failed">藍牙連線失敗，請再試一次。</string>
     <string name="issue_bluetooth_lost">相機的藍牙斷線了，請再試一次。</string>
     <string name="issue_not_approved">相機沒有同意配對。請再試一次，並在相機螢幕按同意。</string>
@@ -371,10 +371,12 @@
     <string name="sup_leave">離開 App 就會停止</string>
     <string name="sup_leave_text">關螢幕或切到別的 App 也一樣。相機連線會保留 3 分鐘。</string>
     <string name="sup_unofficial">這是非官方工具，和 DJI、Sony 沒有關係。</string>
-    <string name="sup_camera_text">連線時會自動檢查機型，確認過的才會連線。</string>
+    <string name="sup_camera_text">Osmo Pocket 系列。連線時會自動檢查機型，沒測試過的會提醒。</string>
     <string name="sup_headphones_text">要支援頭部追蹤（藍牙 HID）。</string>
     <string name="sup_phone_text">Android 13 以上，不需要 root。</string>
     <string name="sup_list">已確認的裝置</string>
     <string name="locked_hint">已鎖定，長按鎖頭解鎖</string>
     <string name="back_again_plain">再按一次離開</string>
+    <string name="banner_untested">%s 還沒有測試過，可能不支援，請自行注意。先把相機立穩，用「更多 → 雲台測試」確認方向和停止都正常。</string>
+    <string name="banner_untested_mode">%s 還沒有測試過，可能不支援，請自行注意。請先把相機切到「增穩」模式，App 無法檢查這支相機的模式。再把相機立穩，用「更多 → 雲台測試」確認方向和停止都正常。</string>
 </resources>

@@ -19,7 +19,7 @@
 
     <!-- 相容性 -->
     <string name="compat_title">Check your devices</string>
-    <string name="compat_body">First, check that your phone, headphones and camera will work. Unconfirmed cameras are never connected or moved.</string>
+    <string name="compat_body">First, check that your phone, headphones and camera will work. Cameras the app does not recognize are never connected or moved.</string>
     <string name="compat_android">Android</string>
     <string name="compat_android_ok">Android %s OK</string>
     <string name="compat_headset">Headphones</string>
@@ -105,7 +105,7 @@
     <string name="issue_wifi_off">Turn on Wi-Fi first.</string>
     <string name="issue_not_found">Camera not found. Turn it on, bring it close and close DJI Mimo.</string>
     <string name="issue_multiple">Several cameras are nearby: %s. Keep only one on.</string>
-    <string name="issue_unsupported">Found %s, which is not a confirmed model, so it was not connected. If you renamed the camera, restore its name.</string>
+    <string name="issue_unsupported">Found %s, which is not a model the app can use, so it was not connected.</string>
     <string name="issue_bluetooth_failed">Bluetooth connection failed. Try again.</string>
     <string name="issue_bluetooth_lost">The camera’s Bluetooth dropped. Try again.</string>
     <string name="issue_not_approved">The camera did not approve. Try again and accept on the camera screen.</string>
@@ -372,10 +372,12 @@
     <string name="sup_leave">Leaving the app stops it</string>
     <string name="sup_leave_text">So does turning off the screen or switching apps. The camera stays connected for 3 minutes.</string>
     <string name="sup_unofficial">This is an unofficial tool, not affiliated with DJI or Sony.</string>
-    <string name="sup_camera_text">The model is checked when connecting. Only confirmed models are connected.</string>
+    <string name="sup_camera_text">Osmo Pocket series. The model is checked when connecting, and you are told if it is untested.</string>
     <string name="sup_headphones_text">Must support head tracking (Bluetooth HID).</string>
     <string name="sup_phone_text">Android 13 or later. Root is not needed.</string>
     <string name="sup_list">Confirmed devices</string>
     <string name="locked_hint">Locked. Hold the lock to unlock</string>
     <string name="back_again_plain">Press back again to leave</string>
+    <string name="banner_untested">%s has not been tested and may not work. Use it at your own risk. Stand the camera securely and try More → Gimbal test first.</string>
+    <string name="banner_untested_mode">%s has not been tested and may not work. Use it at your own risk. Set the camera to its stabilized mode first, because the app cannot check the mode on this model. Then stand the camera securely and try More → Gimbal test.</string>
 </resources>

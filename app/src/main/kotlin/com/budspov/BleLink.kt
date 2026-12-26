@@ -37,6 +37,10 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
     @Volatile private var lost = false
     val isConnected get() = !closed && !lost
 
+    /** 找到的相機機型；還沒找到時是 null。 */
+    @Volatile var model: CameraModel? = null
+        private set
+
     private val pairing = Pairing(::writeFrame, ::checkAlive)
 
     fun open(): CameraWifi {
@@ -67,7 +71,7 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
     // ---- 尋找 ----
 
     private fun scan(): BluetoothDevice {
-        class Found(val device: BluetoothDevice, val name: String)
+        class Found(val device: BluetoothDevice, val seen: CameraModel.Seen)
 
         val found = ConcurrentHashMap<String, Found>()
         val failure = LinkedBlockingQueue<Int>()
@@ -77,9 +81,10 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
                 val name = record.deviceName ?: result.device.name ?: ""
                 val isDji = DJI_IDS.any { record.getManufacturerSpecificData(it) != null }
                 if (isDji || name.contains("osmo", true) || name.contains("pocket", true)) {
-                    // 機型靠名稱判斷；有些廣播沒有名稱，不能蓋掉先前收到的
-                    val known = name.ifEmpty { found[result.device.address]?.name ?: UNNAMED }
-                    found[result.device.address] = Found(result.device, known)
+                    // 每次廣播不一定都有名稱和機型代碼，不能蓋掉先前收到的
+                    val before = found[result.device.address]?.seen
+                    val code = record.getManufacturerSpecificData(DJI_ID)?.let(BleAdvert::modelCode) ?: before?.code
+                    found[result.device.address] = Found(result.device, CameraModel.Seen(name.ifEmpty { before?.name ?: UNNAMED }, code))
                 }
             }
 
@@ -96,21 +101,24 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
                 checkAlive()
                 failure.poll(200, TimeUnit.MILLISECONDS)?.let { throw CameraException("藍牙掃描失敗（代碼 $it）", CameraIssue.BLUETOOTH_FAILED) }
                 val all = found.values.toList()
-                val pockets = all.filter { it.name.contains("pocket", true) }
+                val pockets = all.filter { CameraModel.of(it.seen) != null }
                 if (pockets.isNotEmpty() && pocketAt == null) pocketAt = monotonic()
                 // 多等一下，確認附近沒有第二台；不要配對到別的 DJI 裝置
                 if (pocketAt?.let { monotonic() - it <= 1.5 } ?: (monotonic() - start <= 8)) continue
                 // 只連已確認的機型，其他的一律擋下，也不和它配對
-                when (val c = CameraModel.choose(all.map { it.name })) {
+                when (val c = CameraModel.choose(all.map { it.seen })) {
                     is CameraModel.Choice.Use -> {
-                        Trace.i("camera model=${CameraModel.of(all[c.index].name)}")
+                        val seen = all[c.index].seen
+                        model = CameraModel.of(seen)
+                        // 不記錄使用者取的名稱
+                        Trace.i("camera model=$model code=${seen.code?.toString(16)} byName=${CameraModel.of(seen.name)}")
                         return all[c.index].device
                     }
                     is CameraModel.Choice.Many ->
                         throw CameraException("附近有多台可以連的相機", CameraIssue.MULTIPLE, c.names.joinToString("、"))
                     is CameraModel.Choice.Unsupported -> if (all.isNotEmpty() && monotonic() - start > 8) {
-                        val models = all.map { CameraModel.of(it.name)?.name ?: "UNKNOWN" }
-                        throw CameraException("不支援的機型 $models", CameraIssue.UNSUPPORTED, all.joinToString("、") { it.name })
+                        val models = all.map { "${CameraModel.of(it.seen.name)}/${it.seen.code?.toString(16)}" }
+                        throw CameraException("不支援的機型 $models", CameraIssue.UNSUPPORTED, all.joinToString("、") { it.seen.name })
                     }
                 }
             }
@@ -205,7 +213,8 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
 
     private companion object {
         const val UNNAMED = "DJI ?"
-        val DJI_IDS = intArrayOf(0x08AA, 0xF7AA)
+        const val DJI_ID = 0x08AA
+        val DJI_IDS = intArrayOf(DJI_ID, 0xF7AA) // F7AA 是別的品牌沿用 DJI 的代碼，連線方式不同，所以不採用它的機型代碼
         fun uuid(short: String): UUID = UUID.fromString("0000$short-0000-1000-8000-00805f9b34fb")
         val FFF0 = uuid("fff0")
         val FFF4 = uuid("fff4")

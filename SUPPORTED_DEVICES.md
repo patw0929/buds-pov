@@ -6,9 +6,13 @@ Only devices that have actually been used for following are listed. If a device 
 
 ## 相機 / Cameras
 
-App 只會連接這張表裡的相機。每個機型的轉動範圍不同，沒有確認過就轉動可能會傷到雲台。
+這張表是實際測試過的機型。App 也能連接 Osmo Pocket 3 和 4P，但**還沒有測試過，可能不支援，請自行注意**，連線後畫面會提醒。使用 Pocket 3 前，請先切到「增穩」模式；App 無法檢查它的模式，在 FPV 模式下雲台可能突然大幅轉動。其他機型不會連線。
 
-The app connects only to cameras in this table. Each model has its own range, and moving an unconfirmed one could damage the gimbal.
+This table lists the models that have been tested. The app can also connect to the Osmo Pocket 3 and 4P, but they are **untested and may not work, so use them at your own risk**. The app reminds you once connected. On a Pocket 3, switch to the stabilized mode first: the app cannot check its mode, and in FPV the gimbal may swing suddenly. It does not connect to any other model.
+
+App 用相機送出的機型代碼辨認，所以相機可以自由命名。
+
+The app recognizes the model by a code the camera sends, so you can name your camera anything.
 
 | 機型 Model | 可用模式 Modes | 水平範圍 Pan | 俯仰範圍 Tilt | 確認日期 Confirmed |
 | --- | --- | --- | --- | --- |
@@ -36,6 +40,6 @@ Android 13 or later. Root is not needed.
 
 ---
 
-新增相機前，要先在真機確認 10° 小動作的方向、範圍和停止都正確，再修改 `CameraModel.kt` 和這張表。
+用沒測試過的相機時，先把相機立穩、清空周圍，再用 App 的「更多 → 雲台測試」確認 10° 小動作的方向和停止都正確。正常的話，歡迎回報，我們會加進這張表。改表時，`CameraModel.kt` 也要一起改。
 
-Before adding a camera, confirm on a real device that the 10° test moves the right way, stays in range and stops. Then update both `CameraModel.kt` and this table.
+With an untested camera, stand it securely, clear the space around it and run **More → Gimbal test** first. Check that the 10° moves go the right way and stop. If they do, please tell us so we can add it here. Changes to this table also need a change in `CameraModel.kt`.

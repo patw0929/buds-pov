@@ -8,7 +8,19 @@ Buds POV is an Android app that points a gimbal camera wherever you look. It rea
 ![Three app screens: Ready, Following and Paused](docs/images/follow_en.png)
 
 > [!NOTE]
-> This is an early, unofficial project. It is not affiliated with or endorsed by DJI or Sony. It has been tested with one phone, one pair of earbuds and one camera.
+> This is a personal research project, not an official product. It is not affiliated with DJI, Sony or Insta360. It has been tested with one phone, one pair of earbuds and one camera.
+
+## Why I made this
+
+The Insta360 Luna Ultra has a head tracking accessory: put it on, and the camera turns with your head, which is great for first-person video. I wanted to film like that with a DJI Pocket camera, but as far as I know DJI does not offer anything similar. Some earbuds can already sense head movement, so I tried connecting the two, and that became Buds POV.
+
+It works, but it is still far from convenient:
+
+- **There is a lot to set up.** You need to turn on Developer options and pair once, start the app again after each phone restart, and calibrate every time you use it.
+- **It is not stable enough yet.** The earbuds sometimes drift, disconnect or stop sending data, and then you have to stop and calibrate again.
+- **Few devices are supported.** Only one combination has been confirmed so far.
+
+Please treat it as an experiment, and do not rely on it for shots you cannot repeat.
 
 ## How it works
 
@@ -24,11 +36,17 @@ Everything runs on the phone. You do not need a computer while using it, and the
 
 | | Requirement | Confirmed |
 | --- | --- | --- |
-| Camera | A confirmed model. The app refuses to connect to others | DJI Osmo Pocket 4 |
+| Camera | Osmo Pocket 3, 4 or 4P | DJI Osmo Pocket 4 |
 | Earbuds | Head tracking over Bluetooth HID | Sony LinkBuds S |
 | Phone | Android 13 or later | vivo X300 Pro, Android 17 |
 
 See [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) for the full list. Other earbuds and phones may work, but nobody has tried them yet.
+
+> [!CAUTION]
+> **The Osmo Pocket 3 and 4P are untested.** They may not work, so use them at your own risk. The app can connect to them and will remind you. The first time, stand the camera securely, clear the space around it and run **More → Gimbal test** to check that it moves the right way and stops.
+
+> [!TIP]
+> **Using an iPhone?** Buds POV is for Android only. Take a look at [OpenPocketCine](https://github.com/erik-sutton95/OpenPocketCine), an open-source monitoring app for DJI Osmo Pocket cameras. Its iPhone version can control the gimbal with AirPods head tracking, which is still experimental.
 
 ## Install
 
@@ -51,11 +69,22 @@ You only do this once. It takes a few minutes, all on the phone.
 
 **2. Let the phone read head movement.** Android normally hides this data from apps. Buds POV lifts the restriction through Wireless debugging, a developer feature built into Android.
 
-1. Join any Wi-Fi network.
-2. Open **Settings → Developer options** and turn on **Wireless debugging**. If you cannot find Developer options, open **About phone** and tap the build number 7 times.
-3. In Buds POV, tap **Start pairing** and allow notifications.
-4. In Wireless debugging, tap **Pair device with pairing code**. Keep that window open.
-5. Pull down the notification shade and type the 6 digits into the Buds POV notification.
+Before you start:
+
+- Connect the phone to any Wi-Fi network.
+- Check that Settings has **Developer options**. If not, open **About phone** and tap the build number 7 times.
+
+Then pair:
+
+1. In Buds POV, tap **Start pairing** and allow notifications. The app takes you to Developer options.
+2. Find **Wireless debugging** and **tap its name to open the next page**. Turning on the switch beside it is not enough; the pairing option is inside.
+3. On the Wireless debugging page, make sure the switch at the top is on, then tap **Pair device with pairing code**.
+4. A window appears with a 6-digit code. **Do not close it or switch to another app.** The code stops working once the window closes.
+5. After a few seconds, Buds POV shows a notification titled **Enter the 6-digit code**. Tap **Enter code** on it, type the digits from the window and send. If the notification has gone, swipe down from the top of the screen to find it.
+6. When you see **Paired**, go back to Buds POV. It continues by itself.
+
+> [!TIP]
+> Missed the notification, closed the window or waited more than about 2 minutes? Go back to Buds POV and tap **Start pairing** again. The code is different each time, so type the newest one.
 
 **3. Connect the camera.** Turn it on near the phone, close DJI Mimo and any VPN, then tap **Connect camera**. Approve the request on the camera screen, then allow the phone to join the camera's Wi-Fi.
 
@@ -108,12 +137,27 @@ Open **More → Preferences**. Settings cannot be changed while following.
 
 | Problem | Try this |
 | --- | --- |
-| No head data from the earbuds | Wait a few seconds; the app retries by itself. Then tap an earbud, or put both in the case for a moment |
+| The earbuds never connect, or you cannot calibrate | See [Earbuds will not calibrate](#earbuds-will-not-calibrate) below |
 | Camera not found, or no answer | Close DJI Mimo, turn off the VPN fully, move closer and try again |
-| Calibration does not move on | Make the moves bigger, one direction at a time, and hold each one |
+| Calibration does not move on | Make the moves bigger, one direction at a time, and hold each one. If that does not help, see [Earbuds will not calibrate](#earbuds-will-not-calibrate) below |
 | “Head tracking is drifting” | Hold your head still until it settles |
 | Cannot start in an FPV mode | Switch the camera back to its stabilized mode |
 | It stopped working after a restart | Turn on Wi-Fi and Wireless debugging, then open the app |
+
+### Earbuds will not calibrate
+
+Hearing sound does not mean head tracking is connected too. If the app stays on **Waiting for the headphones**, or calibration ignores your moves, try these in order and stop when it works.
+
+1. **Wait.** Wear the earbuds for about half a minute. The app reconnects by itself.
+2. **Tap an earbud.** Sometimes this is enough to start the data.
+3. **Put them back in the case.** Put both in, close the lid, wait a few seconds, then wear them again.
+4. **Disconnect and reconnect.** Do this for the earbuds in the phone's Bluetooth settings.
+5. **Turn “Input device” off and on.** Open the details of the earbuds in Bluetooth settings to find it. Head movement arrives through this channel, so nothing works while it is off. The name may differ between phones.
+6. **Restart the phone.** Then join Wi-Fi, turn on Wireless debugging and open Buds POV once.
+
+Calibrate again after the earbuds reconnect.
+
+### Save a record
 
 If something odd happens, tap **Save** on the Stopped screen to keep the last 60 seconds of data. Records stay on your phone, and the app never uploads them.
 
@@ -138,7 +182,7 @@ The axes differ each time the earbuds are worn, so the three calibration moves w
 <details>
 <summary>How the app controls the camera</summary>
 
-The app pairs over Bluetooth, joins the camera's Wi-Fi, then sends absolute gimbal angles 20 times a second. If head data is more than 0.2 seconds old, or gimbal data more than 0.3 seconds old, it sends a stop command. Targets are always kept within the confirmed range of the model.
+The app recognizes the camera by a model code in its Bluetooth advertisement, so you can name it anything. It pairs over Bluetooth, joins the camera's Wi-Fi, then sends absolute gimbal angles 20 times a second. If head data is more than 0.2 seconds old, or gimbal data more than 0.3 seconds old, it sends a stop command. Targets are always kept within the range confirmed on the Pocket 4, which is also used for the Pocket 3 and 4P.
 
 </details>
 
@@ -162,7 +206,7 @@ Code comments are mostly in Traditional Chinese.
 
 </details>
 
-Tried another phone or pair of earbuds? Please [open an issue](https://github.com/patw0929/buds-pov/issues) with the model, Android version and what happened. Cameras need a safety check first; see the end of [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md).
+Tried another phone or pair of earbuds? Please [open an issue](https://github.com/patw0929/buds-pov/issues) with the model, Android version and what happened. For a Pocket 3 or 4P, read the end of [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) first.
 
 ## License and credits
 
@@ -173,4 +217,4 @@ It builds on the work of:
 - [OpenCine](https://github.com/erik-sutton95/OpenCine) and [OpenPocketCine](https://github.com/erik-sutton95/OpenPocketCine): the camera protocol
 - [Sony Head Tracker](https://github.com/NicholasSlattery/sony-head-tracker): the head data format
 
-See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details. DJI, Osmo, Sony and LinkBuds are trademarks of their owners and are used here only to describe compatibility.
+See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details. DJI, Osmo, Sony, LinkBuds and Insta360 are trademarks of their owners and are used here only to describe compatibility and the background of this project.
