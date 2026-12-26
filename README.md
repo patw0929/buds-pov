@@ -50,7 +50,18 @@ See [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) for the full list. Other earbud
 
 ## Install
 
-There is no ready-made download yet, so for now you build the app yourself. You need JDK 17, the Android SDK (platform 36) and a phone with USB debugging turned on.
+1. On your phone, open the [Releases page](https://github.com/patw0929/buds-pov/releases) and download the newest `buds-pov-….apk`.
+2. Open the downloaded file. The first time, Android asks you to let your browser or file manager **install unknown apps**. Allow it, then go back and install.
+3. If Google Play Protect or your phone shows a warning, that is because the app does not come from Google Play. Only continue if you downloaded it from the Releases page above.
+
+You can turn that permission off again afterwards. To update, install the newer APK over the old one; your settings and pairing stay.
+
+These are early test versions, so expect some rough edges.
+
+<details>
+<summary>Build it yourself</summary>
+
+You need JDK 17, the Android SDK (platform 36) and a phone with USB debugging turned on.
 
 ```bash
 git clone https://github.com/patw0929/buds-pov.git
@@ -58,6 +69,10 @@ cd buds-pov
 ./gradlew :app:assembleDebug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
+
+A build of your own is signed with a different key, so Android will not install it over the downloaded version, or the other way round. Uninstall the first one before you switch, then set the app up again.
+
+</details>
 
 ## First-time setup
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# 編譯簽章好的正式版：GitHub 用的 APK 和 Google Play 用的 AAB，放在 app/build/release/。
+# 編譯簽章好的正式版：GitHub 用的 APK、授權文件，和 Google Play 用的 AAB，放在 app/build/release/。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export BUDSPOV_KEYSTORE="${BUDSPOV_KEYSTORE:-$HOME/.budspov/release.p12}"
@@ -15,7 +15,10 @@ export BUDSPOV_STORE_PASSWORD
 version="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
 out=app/build/release
 mkdir -p "$out"
+rm -f "$out"/*
 cp app/build/outputs/apk/release/app-release.apk "$out/buds-pov-$version.apk"
 cp app/build/outputs/bundle/release/app-release.aab "$out/buds-pov-$version.aab"
+# 授權文件要和 APK 一起提供
+zip -qr "$out/buds-pov-$version-licenses.zip" LICENSE NOTICE THIRD_PARTY_NOTICES.md licenses
 cd "$out"
 shasum -a 256 "buds-pov-$version.apk" | tee "buds-pov-$version.apk.sha256"

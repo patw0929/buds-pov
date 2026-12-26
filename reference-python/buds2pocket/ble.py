@@ -1,4 +1,5 @@
 """用藍牙喚醒相機 Wi-Fi 並讀出名稱與密碼（選用，需要 bleak）。"""
+# 移植並改寫自 OpenCine / OpenPocketCine（Copyright 2026 Erik Sutton and OpenPocketCine contributors，Apache-2.0），見 NOTICE。
 from __future__ import annotations
 
 import asyncio

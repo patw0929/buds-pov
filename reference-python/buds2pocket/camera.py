@@ -1,4 +1,5 @@
 """Pocket 4 的 Wi-Fi 控制連線：TCP 7001 啟動、UDP 9004 控制。"""
+# 移植並改寫自 OpenCine / OpenPocketCine（Copyright 2026 Erik Sutton and OpenPocketCine contributors，Apache-2.0），見 NOTICE。
 from __future__ import annotations
 
 import random

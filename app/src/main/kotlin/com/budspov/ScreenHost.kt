@@ -42,8 +42,8 @@ interface UiActions {
  * 把 [Screen] 畫出來。畫面內容沒變時只更新 [Live] 的數值，不重建；
  * 跟隨、暫停和等待共用 [RunView]，手指按著停止鈕時才不會因為換畫面而失效。
  */
-/** 已確認裝置的清單放在 GitHub 的 SUPPORTED_DEVICES.md，新增裝置才不用更新 App。公開後填上網址；null 時不顯示連結。 */
-val DEVICES_URL: String? = null
+/** 已確認裝置的清單放在 GitHub 的 SUPPORTED_DEVICES.md，新增裝置才不用更新 App。null 時不顯示連結。 */
+val DEVICES_URL: String? = "https://github.com/patw0929/buds-pov/blob/main/SUPPORTED_DEVICES.md"
 
 class ScreenHost(private val activity: Activity, private val actions: UiActions, private val devicesUrl: String? = DEVICES_URL) {
     val root = FrameLayout(activity)

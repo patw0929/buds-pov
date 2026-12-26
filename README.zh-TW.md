@@ -50,7 +50,18 @@ flowchart LR
 
 ## 安裝
 
-目前還沒有可以直接下載的安裝檔，要自己編譯。需要 JDK 17、Android SDK（platform 36），以及一支打開 USB 偵錯的手機。
+1. 用手機打開 [Releases 頁面](https://github.com/patw0929/buds-pov/releases)，下載最新的 `buds-pov-….apk`。
+2. 點開下載的檔案。第一次安裝時，Android 會要你允許瀏覽器或檔案管理員**安裝未知的應用程式**，允許後再回來安裝。
+3. 如果 Google Play 安全防護或手機跳出警告，是因為這個 App 不是從 Google Play 下載的。確定檔案來自上面的 Releases 頁面，再繼續安裝。
+
+裝好後可以把這個權限關掉。更新時直接安裝新的 APK 就好，設定和配對都會保留。
+
+目前都是早期的測試版本，可能還有不少問題。
+
+<details>
+<summary>自己編譯</summary>
+
+需要 JDK 17、Android SDK（platform 36），以及一支打開 USB 偵錯的手機。
 
 ```bash
 git clone https://github.com/patw0929/buds-pov.git
@@ -58,6 +69,10 @@ cd buds-pov
 ./gradlew :app:assembleDebug
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
+
+自己編譯的版本簽章不同，不能和下載的版本互相覆蓋。要換的話，先移除原本的，再重新設定一次。
+
+</details>
 
 ## 第一次設定
 

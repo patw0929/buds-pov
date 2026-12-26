@@ -1,4 +1,5 @@
 """雲台姿態解碼、可動範圍與目標角度編碼。"""
+# 移植並改寫自 OpenCine / OpenPocketCine（Copyright 2026 Erik Sutton and OpenPocketCine contributors，Apache-2.0），見 NOTICE。
 from __future__ import annotations
 
 import struct
