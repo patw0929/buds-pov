@@ -66,6 +66,7 @@ class WireTest {
     @Test fun startCommandRejectsOddPaths() {
         val ok = Helper.startCommand("/data/app/~~a_b==/com.x-1==/base.apk", key)
         assertTrue(ok.contains("setsid"))
+        assertTrue("重新安裝後要先結束舊的小程式", ok.startsWith("kill \$(pidof budspov_helper) 2>/dev/null; sleep "))
         assertFalse(ok.substringAfter("setsid").contains(Wire.hex(key)))
         assertThrows(IllegalArgumentException::class.java) { Helper.startCommand("/a b;rm", key) }
     }

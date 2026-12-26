@@ -68,10 +68,13 @@ object Helper {
         -2
     }
 
-    /** 在 adb shell 執行的啟動指令。setsid 讓它脫離這次連線，無線偵錯關掉後才不會一起結束。 */
+    /**
+     * 在 adb shell 執行的啟動指令。setsid 讓它脫離這次連線，無線偵錯關掉後才不會一起結束。
+     * 先結束同名的舊程式：移除 App 再安裝後，它還在執行、佔住連接埠，但金鑰已經不同，沒辦法請它自己結束。
+     */
     fun startCommand(apk: String, key: ByteArray): String {
         require(Regex("[A-Za-z0-9/_.=~+-]+").matches(apk)) { "unexpected apk path" }
         val run = "CLASSPATH=$apk exec app_process /system/bin --nice-name=$PROCESS ${Helper::class.java.name}"
-        return "echo ${Wire.hex(key)} | setsid sh -c '$run' >/dev/null 2>&1 &"
+        return "kill \$(pidof $PROCESS) 2>/dev/null; sleep 0.5; echo ${Wire.hex(key)} | setsid sh -c '$run' >/dev/null 2>&1 &"
     }
 }

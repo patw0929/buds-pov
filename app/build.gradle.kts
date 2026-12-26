@@ -10,9 +10,27 @@ android {
         applicationId = "com.budspov"
         minSdk = 33
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.8"
+        versionCode = 11
+        versionName = "0.8.1"
     }
+    // 金鑰和密碼都不在專案裡，由 tools/build_release.sh 帶入；沒有金鑰時正式版不簽章
+    val keystore = providers.environmentVariable("BUDSPOV_KEYSTORE").orNull
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore)
+            storePassword = providers.environmentVariable("BUDSPOV_STORE_PASSWORD").get()
+            keyAlias = "budspov"
+            keyPassword = storePassword
+        }
+    }
+    buildTypes {
+        release {
+            // 不縮減程式：背景小程式靠類別名稱啟動，也用到隱藏介面
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+    dependenciesInfo { includeInApk = false } // 只有 Google 看得懂的加密清單，不放進公開的 APK
     packaging { resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}") }
 }
 

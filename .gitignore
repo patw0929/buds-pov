@@ -11,6 +11,8 @@ __pycache__/
 *.pem
 *.jks
 *.keystore
+*.p12
+*.aab
 .claude/settings.local.json
 
 # 個人工作筆記，不公開

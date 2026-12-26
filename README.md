@@ -143,6 +143,7 @@ Open **More → Preferences**. Settings cannot be changed while following.
 | “Head tracking is drifting” | Hold your head still until it settles |
 | Cannot start in an FPV mode | Switch the camera back to its stabilized mode |
 | It stopped working after a restart | Turn on Wi-Fi and Wireless debugging, then open the app |
+| Wireless debugging is on, but the app cannot find it | Turn Wireless debugging off, wait a few seconds and turn it on again. Then go back to the app, and tap **Start** if nothing happens |
 
 ### Earbuds will not calibrate
 
