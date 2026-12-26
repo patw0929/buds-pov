@@ -1,0 +1,26 @@
+.gradle/
+build/
+local.properties
+.idea/
+.DS_Store
+__pycache__/
+.kotlin/
+.venv/
+*.apk
+*.bak_*
+*.pem
+*.jks
+*.keystore
+.claude/settings.local.json
+
+# 個人工作筆記，不公開
+/CLAUDE.md
+/優化計畫/
+
+# 只放測試需要的錄音
+/recordings/*
+!/recordings/20261226_calibration_stuck.txt
+!/recordings/20261226_step2_three_calibrations.csv
+!/recordings/20261226_step6_head_raw.csv
+!/recordings/20261226_turn_body.txt
+!/recordings/20261226_三動作.csv

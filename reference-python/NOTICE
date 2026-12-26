@@ -1,0 +1,16 @@
+buds2pocket
+
+DJI 通訊協定（duml.py、camera.py、gimbal.py、ble.py）移植並改寫自：
+  OpenCine / OpenPocketCine
+  Copyright 2026 Erik Sutton and OpenPocketCine contributors
+  Apache License 2.0
+  https://github.com/erik-sutton95/OpenPocketCine
+  https://github.com/erik-sutton95/OpenCine
+
+頭部資料格式與測試數值來自：
+  Sony Head Tracker
+  Copyright (c) 2026 Nicholas Slattery and the Sony Head Tracker contributors
+  MIT License
+  https://github.com/NicholasSlattery/sony-head-tracker
+
+"DJI"、"Osmo"、"Sony"、"LinkBuds" 為各自所有者的商標，僅用於說明相容性。

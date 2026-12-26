@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "buds2pocket"
+version = "0.1.0"
+description = "用 Sony LinkBuds S 的頭部動作控制 DJI Osmo Pocket 4 雲台"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+
+[project.optional-dependencies]
+ble = ["bleak"]
+dev = ["pytest"]
+
+[project.scripts]
+buds2pocket = "buds2pocket.__main__:main"
+
+[tool.setuptools]
+packages = ["buds2pocket"]

@@ -1,0 +1,29 @@
+buds2pocket Android
+Copyright 2026 Patrick Wang (@patw0929)
+SPDX-License-Identifier: GPL-3.0-or-later
+
+本程式是自由軟體，可依自由軟體基金會發布的 GNU 通用公共授權條款（GPL）第 3 版，或你選擇的任何後續版本，
+重新散布或修改。本程式不提供任何擔保，全文見 LICENSE。
+
+例外：reference-python/ 仍是 Apache License 2.0（見該資料夾的 LICENSE 和 NOTICE）。
+下列移植來的部分保留原本的授權聲明。
+
+DJI 通訊協定、藍牙配對、加入相機 Wi-Fi 的部分，移植並改寫自：
+  OpenPocketCine
+  Copyright 2026 Erik Sutton and OpenPocketCine contributors
+  https://github.com/erik-sutton95/OpenPocketCine
+  OpenCine
+  Copyright 2026 Erik Sutton and OpenCine contributors
+  https://github.com/erik-sutton95/OpenCine
+  Apache License 2.0（licenses/Apache-2.0.txt）
+
+耳機資料格式與測試數值來自：
+  Sony Head Tracker
+  Copyright (c) 2026 Nicholas Slattery and the Sony Head Tracker contributors
+  https://github.com/NicholasSlattery/sony-head-tracker
+  MIT License（licenses/MIT-sony-head-tracker.txt）
+
+App 使用的其他程式庫見 THIRD_PARTY_NOTICES.md。
+
+本專案與 Sony、DJI 無關，也未獲其認可。"DJI"、"Osmo"、"Osmo Pocket"、"Mimo"、"Sony"、"LinkBuds"
+為各自所有者的商標，僅用於說明相容性。未包含 DJI 或 Sony 的 SDK 與非公開文件。
