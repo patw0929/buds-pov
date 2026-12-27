@@ -253,4 +253,26 @@ class UiMapperTest {
         for (p in Page.entries) UiMapper.map(ready.copy(page = p))
         assertNotNull(of<Screen.Logs>(ready.copy(page = Page.LOGS, logProblem = Incidents.Problem.FULL)).banner)
     }
+
+    @Test
+    fun calibrationWaitsUntilTrackingIsSteady() {
+        val i = UiInput(camera = on, pose = good, steady = false)
+        for (d in listOf(true, false)) {
+            val v = of<Screen.Setup>(i.copy(drifting = d))
+            assertFalse(v.main.enabled)
+            assertEquals(Act.NONE, v.main.act)
+            assertEquals(Msg(R.string.setup_steady), v.title)
+        }
+        assertEquals(Act.CONNECT, of<Screen.Setup>(UiInput(steady = false)).main.act) // 等的時候可以先連相機
+        assertEquals(Msg(R.string.drift_banner), of<Screen.Calibrating>(ready.copy(step = Calibrator.Step.UP, drifting = true)).banner!!.text)
+        assertFalse(of<Screen.Calibrating>(ready.copy(step = Calibrator.Step.UP, tilt = false)).tilt)
+    }
+
+    @Test
+    fun followingExplainsTheEarbudTap() {
+        val run = ready.copy(job = Job.FOLLOW, run = RunState(false))
+        assertEquals(Msg(R.string.run_tap_hint), of<Screen.Running>(run).body)
+        assertNull(of<Screen.Running>(run.copy(prefs = Prefs(earbudTap = false))).body)
+        assertEquals(Msg(R.string.run_realigning), of<Screen.Running>(run.copy(run = RunState(false, realigning = true))).body)
+    }
 }

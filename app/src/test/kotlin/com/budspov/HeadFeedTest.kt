@@ -96,4 +96,28 @@ class HeadFeedTest {
         assertNull(f.update(head(1.0, 0.0, 0.05).copy(drifting = true), pose(), 0.05))
         assertFalse(f.armed)
     }
+
+    /** 剛連上就漂移：停下來之前都不算穩定；之後短暫斷訊不用重等，重新連線才要。 */
+    @Test
+    fun steadyOnlyAfterTheStartupDriftEnds() {
+        val f = HeadFeed()
+        var t = 0.0
+        var angle = 0.0
+        fun run(seconds: Double, rate: Double) = repeat((seconds * 25).toInt()) {
+            t += 0.04
+            angle += rate * 0.04
+            f.add(trackerQuat(angle, 0.0), t, false, t)
+        }
+        run(2.0, 3.4)
+        assertFalse(f.steady)
+        run(20.0, 3.4)
+        assertFalse(f.steady)
+        run(6.0, 0.0)
+        assertTrue(f.steady)
+        t += 0.5
+        run(0.2, 0.0)
+        assertTrue(f.steady)
+        f.sensorChanged()
+        assertFalse(f.steady)
+    }
 }

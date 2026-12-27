@@ -43,6 +43,8 @@ class MainActivity : Activity(), UiActions {
     private val hidRetry = HidRetry()
     private val hidStall = HidStall()
     private val silence = SilentAudio()
+    private val taps by lazy { EarbudTaps(this, handler, ::onEarbudTap) }
+    private var realigned: CameraSession.Realigned? = null
     private var silenceFor: Any? = null
     private var sensorAt: Double? = null
     private var dataAt: Double? = null
@@ -196,10 +198,10 @@ class MainActivity : Activity(), UiActions {
     }
 
     override fun onPause() {
-        // 相機連著就留著感測器，回來才不用重新校正；雲台一定停止
-        val keep = camera?.state == CameraSession.State.CONNECTED
-        leaving = !keep // 停止感測器會讓校正失效，這不是異常
+        // 感測器先留著，真的離開（onStop）才由 [away] 決定要不要停：系統視窗只會觸發 onPause，
+        // 停掉再重新註冊會讓座標歸零，耳機也常會漂移幾十秒。雲台一定停止
         calibrator = null
+        taps.stop()
         camera?.let {
             // 先記下原因；保留連線時，回來會換成真正的結果
             if (it.job == CameraSession.Job.FOLLOW) {
@@ -208,7 +210,6 @@ class MainActivity : Activity(), UiActions {
             it.stopJob(leaving = true)
         }
         handler.removeCallbacks(tick)
-        if (!keep) releaseHead()
         super.onPause()
     }
 
@@ -245,6 +246,7 @@ class MainActivity : Activity(), UiActions {
     }
 
     override fun onDestroy() {
+        taps.stop()
         releaseBackground()
         releaseHead()
         if (LinkService.onDisconnect === disconnect) LinkService.onDisconnect = null
@@ -493,6 +495,12 @@ class MainActivity : Activity(), UiActions {
         keepAlive()
     }
 
+    /** 跟隨中點了一下耳機。結果在 [render] 裡處理。 */
+    private fun onEarbudTap() {
+        Trace.i("earbud tap armed=${camera?.armed}")
+        camera?.realign()
+    }
+
     private fun startFollow() {
         val c = camera ?: return
         val a = axes ?: return
@@ -534,7 +542,7 @@ class MainActivity : Activity(), UiActions {
         if (before != null && s.receivedAtMs - before.receivedAtMs > KeepLink.HEAD_GAP_MS) invalidate(CalibrationLost.DATA_GAP)
         if (input.drifting == true && !drifting) Trace.trigger(Incidents.Reason.DRIFT, "rate=${f1(feed.driftRate)}")
         val c = calibrator ?: return
-        if (c.feed(s.sensorNs, s.q)) {
+        if (c.feed(s.sensorNs, s.q, input.drifting)) {
             buzz(if (c.finished) 500 else 150)
             Trace.i("calibration step → ${c.step}")
         }
@@ -560,7 +568,7 @@ class MainActivity : Activity(), UiActions {
         gestureIssue = null
         calibrationLost = null
         lastRun = null
-        calibrator = Calibrator()
+        calibrator = Calibrator(usual = Calibrator.usualFor(sensor?.name))
         unresponsive = false
     }
 
@@ -626,6 +634,16 @@ class MainActivity : Activity(), UiActions {
             if (armed) center = last?.q
             wasArmed = armed
         }
+        c?.realigned?.takeIf { it !== realigned }?.let {
+            realigned = it
+            if (it.ok) {
+                buzz(150)
+                center = last?.q
+            } else if (job == CameraSession.Job.FOLLOW) {
+                Toast.makeText(this, R.string.realign_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+        if (job == CameraSession.Job.FOLLOW && store.current.earbudTap) taps.start() else taps.stop()
         if (!unlock.working) guidePending = unlock.state != HeadUnlock.State.DONE
         val s = last
         val pose = c?.link?.freshPose()
@@ -647,6 +665,7 @@ class MainActivity : Activity(), UiActions {
                 headData = s != null && now - s.receivedAtMs <= CALIBRATION_GAP_MS,
                 headIssue = if (sensor != null && s == null && hidStall.exhausted) HeadIssue.TAP_EARBUDS else headIssue,
                 drifting = headInput?.drifting == true,
+                steady = feed.steady,
                 bluetoothDenied = bluetoothDenied,
                 camera = c?.let { CameraStatus(it.state, it.stage, it.issue, it.detail, it.vpnActive, it.model) },
                 pose = pose?.let { PoseStatus(it.canFollow, it.inReach) },
@@ -654,6 +673,7 @@ class MainActivity : Activity(), UiActions {
                 run = c?.runState ?: RunState(centering = true),
                 locked = locked,
                 step = calibrator?.step,
+                tilt = calibrator?.tilt != false,
                 unresponsive = calibrator?.unresponsive == true,
                 calibrated = axes != null,
                 gestureIssue = gestureIssue,

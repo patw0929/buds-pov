@@ -34,8 +34,10 @@ sealed class Screen {
         val banner: Banner?, val main: Btn, val second: Btn?,
     ) : Screen()
 
-    /** [done] 是七步裡完成了幾步。 */
-    data class Calibrating(val title: Msg, val body: Msg, val step: Calibrator.Step, val done: Int, val banner: Banner?) : Screen()
+    /** [done] 是完成了幾步；[tilt] 為 false 時沒有歪頭，共五步，否則七步。 */
+    data class Calibrating(
+        val title: Msg, val body: Msg, val step: Calibrator.Step, val done: Int, val banner: Banner?, val tilt: Boolean = true,
+    ) : Screen()
     data class Ready(val banner: Banner?, val main: Btn) : Screen()
 
     /** 等頭停穩、跟隨中、暫停共用一個畫面，切換時停止鈕才不會被換掉。 */
@@ -108,6 +110,8 @@ data class UiInput(
     val headData: Boolean = true,
     val headIssue: HeadIssue? = null,
     val drifting: Boolean = false,
+    /** 這次連上後已經確認耳機沒有在漂移，見 [HeadFeed.steady]。 */
+    val steady: Boolean = true,
     val bluetoothDenied: Boolean = false,
     /** null 代表還沒連過或已經中斷。 */
     val camera: CameraStatus? = null,
@@ -116,6 +120,7 @@ data class UiInput(
     val run: RunState = RunState(centering = true),
     val locked: Boolean = false,
     val step: Calibrator.Step? = null,
+    val tilt: Boolean = true,
     val unresponsive: Boolean = false,
     val calibrated: Boolean = false,
     val gestureIssue: GestureIssue? = null,

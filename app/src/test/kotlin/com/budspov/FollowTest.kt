@@ -17,25 +17,37 @@ class FollowTest {
     // ---- 移植自 test_all.py ----
 
     @Test
-    fun centerDoesNotMoveThenFollows() {
+    fun startsByReturningToTheCameraFrontThenFollows() {
+        // 鏡頭停在側面、俯仰也歪掉，甚至朝向自己：都限速轉回正前方
+        for ((yaw, pitch) in listOf(10.0 to 5.0, -39.0 to -9.0, 180.0 to 20.0)) {
+            val f = Follower(SONY_AXES, FollowSettings(maxSpeed = 60.0))
+            assertNull(f.center(head(5.0, 3.0, 0.0), pose(yaw, pitch), 0.0))
+            assertEquals(yaw to pitch, f.target)
+            var t = 0.0
+            repeat(80) {
+                t += .05
+                val (y, p) = f.target
+                assertNotNull(f.update(head(5.0, 3.0, t), pose(y, p), t))
+                assertTrue(kotlin.math.hypot(f.target.first - y, f.target.second - p) <= 60 * .05 + 1e-6)
+            }
+            assertEquals(0.0, f.target.first, .3)
+            assertEquals(0.0, f.target.second, .3)
+        }
         val f = armed()
-        f.update(head(5.0, 3.0, .05), pose(10.0, 5.0), .05)
-        assertEquals(10.0, f.target.first, .05)
-        assertEquals(5.0, f.target.second, .05)
-        var t = .05
+        var t = 0.0
         repeat(100) {
             t += .05
             f.update(head(25.0, 3.0, t), pose(f.target.first, f.target.second), t)
         }
-        assertEquals(30.0, f.target.first, .6)
-        assertEquals(5.0, f.target.second, .6)
+        assertEquals(20.0, f.target.first, .6)
+        assertEquals(0.0, f.target.second, .6)
     }
 
     @Test
     fun speedLimit() {
         val f = armed(FollowSettings(maxSpeed = 60.0, minCutoff = 50.0))
         f.update(head(90.0, 3.0, .05), pose(10.0, 5.0), .05)
-        assertTrue(f.target.first - 10 <= 60 * .05 + 1e-6)
+        assertTrue(abs(f.target.first - 10) <= 60 * .05 + 1e-6)
     }
 
     @Test
@@ -222,5 +234,73 @@ class FollowTest {
         val out = r.loop.recenter()
         assertTrue(out[0].isStop() && out[1].isCommand(0x04, 0x4C))
         assertFalse(r.follower.armed)
+    }
+
+    // ---- 重新對正 ----
+
+    /** 耳機角度偏了 12° 後看正前方點耳機：鏡頭限速轉回相機的正前方。 */
+    @Test
+    fun realignReturnsToTheCameraFront() {
+        val f = armed(FollowSettings(maxSpeed = 60.0))
+        var t = 0.0
+        fun run(n: Int, right: Double) = repeat(n) {
+            t += .05
+            val before = f.target.first
+            f.update(head(right, 3.0, t), pose(f.target.first, f.target.second), t)
+            assertTrue(abs(f.target.first - before) <= 60 * .05 + 1e-6)
+        }
+        run(60, 17.0)
+        assertEquals(12.0, f.target.first, .6)
+        assertTrue(f.realign(head(17.0, 3.0, t), pose(f.target.first, f.target.second)))
+        assertEquals(12.0, f.target.first, .6) // 不會瞬間跳過去
+        run(60, 17.0)
+        assertEquals(0.0, f.target.first, .6)
+        assertEquals(0.0, f.target.second, .6)
+        run(60, 37.0) // 之後照常跟隨
+        assertEquals(20.0, f.target.first, .6)
+    }
+
+    @Test
+    fun realignRefusals() {
+        val f = armed()
+        val p = pose(10.0, 5.0)
+        val h = head(5.0, 3.0, .1)
+        assertFalse(f.realign(null, p))
+        assertFalse(f.realign(h, null))
+        assertFalse(f.realign(h.copy(speed = 1.0), p))
+        assertFalse(f.realign(h.copy(speed = null), p))
+        assertFalse(f.realign(h.copy(drifting = true), p))
+        assertFalse(f.realign(h.copy(drifting = null), p))
+        assertFalse(f.realign(h.copy(reset = 1), p))
+        assertFalse(f.realign(h, pose(10.0, 5.0, mode = 1)))
+        f.hold("x")
+        assertFalse(f.realign(h, p))
+        assertFalse(Follower(SONY_AXES, FollowSettings()).realign(h, p))
+        assertTrue(armed().realign(h, p))
+    }
+
+    @Test
+    fun loopWaitsForTheHeadThenGivesUp() {
+        fun loop(moving: Boolean): List<Pair<Double, Boolean>> {
+            val l = FollowLoop(Follower(SONY_AXES, FollowSettings()))
+            l.requestRealign(0.0) // 還沒開始跟隨：不理會
+            assertFalse(l.realigning)
+            l.requestCenter(0.0)
+            l.step(0.0, head(0.0, 0.0, 0.0), pose(), 0.0)
+            l.requestRealign(1.0)
+            val out = mutableListOf<Pair<Double, Boolean>>()
+            for (i in 0..100) {
+                val t = 1 + i * .05
+                l.step(t, head(0.0, 0.0, t, speed = if (moving) 1.0 else 0.0), pose(), t).realigned?.let { out += t to it }
+            }
+            assertFalse(l.realigning)
+            return out
+        }
+        val ok = loop(false).single()
+        assertTrue(ok.second)
+        assertEquals(1.35, ok.first, .06)
+        val failed = loop(true).single()
+        assertFalse(failed.second)
+        assertEquals(4.0, failed.first, .11)
     }
 }

@@ -10,13 +10,15 @@ class FollowRun(
     private val status: (String) -> Unit,
     private val log: (String) -> Unit,
 ) {
-    /** 跟隨到使用者停止或出現異常；回傳結束原因。[onArmed] 在開始與結束跟隨時呼叫，[onState] 每一輪都呼叫。 */
+    /** 跟隨到使用者停止或出現異常；回傳結束原因。[onArmed] 在開始與結束跟隨時呼叫，[onState] 每一輪都呼叫。[realign] 回傳 true 代表使用者要重新對正，結果交給 [onRealigned]。 */
     fun follow(
         axes: Axes,
         settings: FollowSettings,
         head: () -> HeadInput?,
         onHandle: (Boolean) -> Unit = {},
         onState: (RunState) -> Unit = {},
+        realign: () -> Boolean = { false },
+        onRealigned: (Boolean) -> Unit = {},
         onArmed: (Boolean) -> Unit,
     ): RunResult {
         val pose = link.freshPose() ?: return RunResult(StopReason.POSE_LOST, "已停止：雲台姿態中斷")
@@ -40,11 +42,16 @@ class FollowRun(
                     break
                 }
                 val now = monotonic()
+                if (realign()) loop.requestRealign(now)
                 val out = loop.step(now, head(), link.pose, link.poseAt)
                 out.frames.forEach { link.send(it) }
                 if (out.centered) {
                     log("follow origin=${link.pose}")
                     onArmed(true)
+                }
+                out.realigned?.let {
+                    log("realign ok=$it pose=${link.pose}")
+                    onRealigned(it)
                 }
                 if (loop.centering) {
                     status("看向正前方，頭保持不動…\n${loop.waiting}")
@@ -67,7 +74,7 @@ class FollowRun(
                     status("跟隨中\n頭　右 ${f(follower.look.right)}°　上 ${f(follower.look.up)}°")
                 }
                 onHandle(follower.waitingForHandle)
-                onState(RunState(loop.centering, follower.blocked.takeIf { loop.centering }, follower.holding))
+                onState(RunState(loop.centering, follower.blocked.takeIf { loop.centering }, follower.holding, loop.realigning))
                 if (++logged % 4 == 0 && follower.armed) {
                     val p = link.pose
                     log(

@@ -110,15 +110,15 @@ Then pair:
 
 1. **Get ready.** Put the camera in its stabilized or tilt lock mode. Close DJI Mimo and any VPN.
 2. **Connect.** Put on the earbuds, open Buds POV and tap **Connect camera**. The earbuds usually take about 7 seconds.
-3. **Calibrate.** Look straight ahead, then turn right, look up and tilt right. Hold each move for about a second; a buzz means go on to the next one.
+3. **Calibrate.** Wait until the app says tracking is steady; this can take up to a minute. Look straight ahead, turn right, look ahead again, look up, then look ahead once more. Hold each for about a second; a buzz means go on to the next one. If the app also asks you to tilt right, do that too. Headphones other than the LinkBuds S always need it.
 
-   ![Three calibration screens: turn right, look up and tilt right](docs/images/calibrate_en.png)
+   ![Three calibration screens: look straight ahead, turn right and look up](docs/images/calibrate_en.png)
 
 4. **Check the direction.** Turn your head and watch the screen. The camera does not move yet.
-5. **Start.** Tap **Start following**, look straight ahead and hold still until it buzzes. The camera now follows you.
+5. **Start.** Tap **Start following**, look straight ahead and hold still until it buzzes. The lens first turns to the front of the camera, wherever it was pointing, and then follows you.
 6. **Stop before putting the camera down.** Otherwise it may start turning when you pick it up again.
 
-Connect the camera *before* you calibrate. The Wi-Fi prompt interrupts the app and clears the calibration.
+Connect the camera *before* you calibrate. The Wi-Fi prompt interrupts a calibration in progress.
 
 **After restarting the phone**, join Wi-Fi, turn on Wireless debugging and open Buds POV once. There is no need to pair again, and you can turn both off afterwards.
 
@@ -132,6 +132,8 @@ Connect the camera *before* you calibrate. The Wi-Fi prompt interrupts the app a
 | Head data is interrupted | Pauses. It stops if the data does not return within 3 seconds |
 | The earbuds reconnect | Stops and asks you to calibrate again |
 | You leave the app or turn off the screen | Stops. The camera stays connected for 3 minutes |
+
+**To realign**, look straight ahead, tap an earbud once and hold still until it buzzes. Where you are looking becomes the new front, and the lens turns back to the front of the camera. Do not tap with your head turned, or the lens will be off by that angle. If your head keeps moving, nothing changes and you can tap again. Taps do not control music while following; you can turn this off in Preferences.
 
 **To stop**, hold the large button at the bottom for 0.4 seconds.
 
@@ -191,7 +193,7 @@ If something odd happens, tap **Save** on the Stopped screen to keep the last 60
 
 Android 13 added a head tracker sensor type (`TYPE_HEAD_TRACKER`), but ordinary apps cannot see it. Buds POV connects to the phone's own Wireless debugging service and starts a small helper with shell permissions. The helper lifts the sensor restriction and connects the earbuds' HID channel. It accepts only a fixed set of commands, from the phone itself, protected by a key. It ends when the phone restarts.
 
-The axes differ each time the earbuds are worn, so the three calibration moves work them out.
+The axes differ each time the earbuds are worn, so the calibration moves work them out. The LinkBuds S needs only two moves, because which side is left and which is right was the same in every recorded calibration. If the result looks unusual, the app asks for the third move as well.
 
 </details>
 

@@ -199,6 +199,26 @@ class HandheldTest {
         )
         assertFalse(Gimbal.heldFrame(o, o, Double.NaN, 0.0, 0.0) != null)
     }
+
+    /** 拿著相機轉身 60° 後重新對正：之前的轉身不能再扣一次，之後轉身仍然要扣。 */
+    @Test
+    fun realignAfterTurningTheBody() {
+        var body = 0.0
+        val s = Sim(lean = { 0.0 }, body = { body }) { 0.0 to 0.0 }
+        s.run(1.0)
+        repeat(20) { body += 3; s.run(0.1) }
+        s.run(2.0)
+        assertEquals(0.0, s.yaw, 1.5)
+        s.loop.requestRealign(s.t)
+        s.run(3.0)
+        assertFalse(s.loop.realigning)
+        assertEquals(0.0, s.yaw, 1.5)
+        assertEquals(0.0, s.follower.turn, 1.5)
+        repeat(20) { body -= 3; s.run(0.1) }
+        s.run(2.0)
+        assertEquals(0.0, s.yaw, 1.5)
+        assertEquals(-60.0, s.follower.turn, 2.0)
+    }
 }
 
 /** 同樣的情況走完整條路徑（假相機、真實時間）。 */

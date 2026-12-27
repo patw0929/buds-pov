@@ -40,7 +40,7 @@ class PythonVectorsTest {
             when (r[0]) {
                 "center" -> {
                     compact = r[11] == "1"
-                    f = Follower(SONY_AXES, FollowSettings(d(1), d(2), d(3)))
+                    f = Follower(SONY_AXES, FollowSettings(d(1), d(2), d(3)), frontIsStart = true)
                     val p = Pose(d(8), d(9), d(10), compact, if (compact) null else 2)
                     assertNull(f.center(HeadInput(Quat(d(4), d(5), d(6), d(7)), 0.0, 0, 0.0), p, 0.0))
                 }

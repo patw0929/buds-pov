@@ -71,9 +71,14 @@ class HeadFeed {
     private var reset = 0
     val driftRate get() = drift.rate
 
+    /** 這次連上後已經確認過沒有在漂移。剛開始收資料時常會漂移（真機 6 次都是，最長約 36 秒）；短暫斷訊不用重等。 */
+    var steady = false
+        private set
+
     /** 感測器消失或重新註冊：座標會歸零。 */
     fun sensorChanged() {
         reset++
+        steady = false
         last = null
         motion.reset()
         drift.reset()
@@ -91,7 +96,9 @@ class HeadFeed {
             if (dt < 0 || dt > MAX_GAP || angle > JUMP && angle / maxOf(dt, 0.03) > JUMP_SPEED) sensorChanged()
         }
         last = sensorAt to q
-        return HeadInput(q, motion.add(q, sensorAt), reset, now, drift.add(q, sensorAt))
+        val drifting = drift.add(q, sensorAt)
+        if (drifting != null) steady = !drifting
+        return HeadInput(q, motion.add(q, sensorAt), reset, now, drifting)
     }
 
     companion object {

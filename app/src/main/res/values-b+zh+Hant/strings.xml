@@ -80,6 +80,8 @@
     <string name="setup_wait_head_body">相機連好了。戴上耳機，通常 7 秒左右就會接上。</string>
     <string name="setup_calibrate">可以校正了</string>
     <string name="setup_calibrate_body">手機舉到眼睛高度，看正前方。每次震動就做下一個動作，停住約 1 秒。</string>
+    <string name="setup_steady">等耳機穩定下來</string>
+    <string name="setup_steady_body">看正前方，頭保持不動。通常幾秒就好，偶爾要等到 1 分鐘。</string>
     <string name="row_head">耳機</string>
     <string name="row_camera">相機</string>
     <string name="head_on">已連線</string>
@@ -156,10 +158,11 @@
     <!-- 準備好了 -->
     <string name="ready_title">準備好了</string>
     <string name="ready_body">轉頭看看，方向對了再開始。雲台還不會動。</string>
-    <string name="ready_note">跟隨時請讓這個畫面開著。按下後先看正前方，頭不要動。</string>
+    <string name="ready_note">跟隨時請讓這個畫面開著。按下後先看正前方，頭不要動，鏡頭會先轉回正前方。</string>
     <string name="btn_start">開始跟隨</string>
     <string name="btn_wait_mode">等待切回增穩模式</string>
     <string name="btn_wait_head">等待耳機資料</string>
+    <string name="btn_wait_steady">等待耳機穩定</string>
     <string name="btn_wait_pose">等待雲台資料</string>
     <string name="btn_wait_camera">正在重新連接相機…</string>
     <string name="btn_recenter">雲台回中</string>
@@ -174,6 +177,9 @@
     <string name="run_centering">看正前方</string>
     <string name="run_centering_body">頭不要動，等震動。</string>
     <string name="run_following">跟隨中</string>
+    <string name="run_tap_hint">看正前方點一下耳機，重新對正</string>
+    <string name="run_realigning">看正前方，頭保持不動</string>
+    <string name="realign_failed">沒有對正。看正前方、頭不要動，再點一次</string>
     <string name="run_paused">暫停</string>
     <string name="block_head">正在等耳機資料</string>
     <string name="block_pose">正在等雲台資料</string>
@@ -295,6 +301,8 @@
     <string name="stop_mode_hold">長按 0.4 秒</string>
     <string name="stop_mode_tap">單擊立即停止</string>
     <string name="stop_mode_tap_note">單擊比較容易誤觸，適合相機固定在腳架上時。</string>
+    <string name="pref_tap">點耳機重新對正</string>
+    <string name="pref_tap_note">跟隨時點耳機不會控制音樂。</string>
     <string name="pref_haptics">震動提示</string>
     <string name="haptics_off_note">關閉後，暫停和停止要自己看螢幕確認。</string>
     <string name="pref_reset">重設為預設值</string>

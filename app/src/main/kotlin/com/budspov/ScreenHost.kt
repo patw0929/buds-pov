@@ -346,8 +346,8 @@ class ScreenHost(private val activity: Activity, private val actions: UiActions,
         column(title(s.title, size = 36f)).put(text(str(s.body), 17f, p.ink2), 8).put(banner(s.banner), 14).space(18)
             .fill(stage(CalibrationView(activity, p, s.step), 240)),
         column(LinearLayout(activity).apply {
-            // 七步：看前方，然後每個動作各有「做」和「回正」兩步
-            listOf(R.string.cal_p1, R.string.cal_p2, R.string.cal_p3).forEachIndexed { n, name ->
+            // 看前方，然後每個動作各有「做」和「回正」兩步
+            listOfNotNull(R.string.cal_p1, R.string.cal_p2, R.string.cal_p3.takeIf { s.tilt }).forEachIndexed { n, name ->
                 val part = (s.done - 1 - 2 * n).coerceIn(0, 2)
                 val active = s.done in 1 + 2 * n..2 + 2 * n || n == 0 && s.done == 0
                 addView(column(ProgressBar(activity, p, part / 2f), text(str(name), 15f, if (active) p.ink else p.ink2, if (active) 700 else 400).apply {
@@ -695,8 +695,10 @@ class ScreenHost(private val activity: Activity, private val actions: UiActions,
                         R.string.pref_stop,
                         listOf(StopMode.HOLD to str(R.string.stop_mode_hold), StopMode.TAP to str(R.string.stop_mode_tap)), v.stopMode,
                     ) { actions.change(v.copy(stopMode = it)) },
+                    toggle(R.string.pref_tap, v.earbudTap) { actions.change(v.copy(earbudTap = it)) },
                     toggle(R.string.pref_haptics, v.haptics) { actions.change(v.copy(haptics = it)) },
                 ),
+                if (v.earbudTap) note(R.string.pref_tap_note) else null,
                 if (v.stopMode == StopMode.TAP) note(R.string.stop_mode_tap_note) else null,
                 if (v.haptics) null else note(R.string.haptics_off_note),
             ).put(secondary(Btn(Msg(R.string.pref_reset), Act.NONE)).apply {

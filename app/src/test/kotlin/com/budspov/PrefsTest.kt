@@ -15,7 +15,7 @@ class PrefsTest {
 
     @Test
     fun survivesSaving() {
-        val p = Prefs(ThemeMode.LIGHT, SpeedLimit.FASTEST, Smoothness.STEADY, Gain.HIGHEST, true, true, StopMode.TAP, false)
+        val p = Prefs(ThemeMode.LIGHT, SpeedLimit.FASTEST, Smoothness.STEADY, Gain.HIGHEST, true, true, StopMode.TAP, false, false)
         assertEquals(p, Prefs.from(p.toMap()))
     }
 

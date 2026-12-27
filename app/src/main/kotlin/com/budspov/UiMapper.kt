@@ -37,7 +37,11 @@ object UiMapper {
             hold != null -> Screen.Running(
                 Phase.PAUSED, Msg(R.string.run_paused), Msg(hold(hold)), hold == HoldReason.HANDLE_TILT || hold == HoldReason.HANDLE_JOINT, stop,
             )
-            else -> Screen.Running(Phase.FOLLOWING, Msg(R.string.run_following), null, false, stop)
+            else -> Screen.Running(
+                Phase.FOLLOWING, Msg(R.string.run_following),
+                if (i.run.realigning) Msg(R.string.run_realigning) else if (i.prefs.earbudTap) Msg(R.string.run_tap_hint) else null,
+                false, stop,
+            )
         }
     }
 
@@ -280,6 +284,7 @@ object UiMapper {
             failed -> R.string.setup_failed to R.string.setup_body
             !connected -> R.string.setup_title to R.string.setup_body
             !i.headData -> R.string.setup_wait_head to R.string.setup_wait_head_body
+            !i.steady -> R.string.setup_steady to R.string.setup_steady_body
             else -> R.string.setup_calibrate to R.string.setup_calibrate_body
         }
         val banner = when {
@@ -287,7 +292,7 @@ object UiMapper {
             failed -> Banner(issue(c), Tone.BAD)
             connecting -> null // 照著步驟做就好，不要分心
             !i.headData && i.headIssue != null -> Banner(headIssue(i.headIssue), if (i.headIssue.needsUser) Tone.WARN else Tone.PLAIN)
-            i.drifting -> Banner(Msg(R.string.drift_banner))
+            i.drifting && i.steady -> Banner(Msg(R.string.drift_banner)) // 還沒穩定時，標題和內文已經說了
             i.gestureIssue != null -> Banner(Msg(gesture(i.gestureIssue)))
             i.calibrationLost != null -> Banner(
                 Msg(
@@ -308,6 +313,7 @@ object UiMapper {
                 i.bluetoothDenied && !connected -> Btn(Msg(R.string.open_app_settings), Act.APP_SETTINGS)
                 !connected -> Btn(Msg(R.string.btn_connect), Act.CONNECT)
                 !i.headData -> bluetooth
+                !i.steady -> Btn(Msg(R.string.btn_wait_steady), Act.NONE, false)
                 else -> Btn(Msg(R.string.btn_calibrate), Act.CALIBRATE)
             },
             second = if (!i.headData && !connected && !connecting) bluetooth else null,
@@ -380,7 +386,8 @@ object UiMapper {
         }
         return Screen.Calibrating(
             Msg(title), Msg(body), step, step.ordinal.coerceAtMost(7),
-            if (i.unresponsive) Banner(Msg(R.string.cal_unresponsive)) else null,
+            if (i.drifting) Banner(Msg(R.string.drift_banner)) else if (i.unresponsive) Banner(Msg(R.string.cal_unresponsive)) else null,
+            i.tilt,
         )
     }
 

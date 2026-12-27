@@ -92,6 +92,14 @@ data class Axes(val right: Vec, val up: Vec, val invert: Boolean) {
     }
 
     companion object {
+        /** 已經知道左右手性 [invert] 時，只要右轉和抬頭就能推出座標系。 */
+        fun fromTwoGestures(turnRight: Vec, lookUp: Vec, invert: Boolean): Axes {
+            val down = turnRight.unit() * if (invert) -1.0 else 1.0
+            val r0 = lookUp.unit() * if (invert) -1.0 else 1.0
+            if (abs(down dot r0) > 0.6) throw GestureException(GestureIssue.MIXED, "「右轉」和「抬頭」的方向太接近")
+            return Axes((r0 - down * (r0 dot down)).unit(), -down, invert)
+        }
+
         /** 三個動作的旋轉向量（右轉、抬頭、右耳靠右肩）推出座標系與左右手性。 */
         fun fromGestures(turnRight: Vec, lookUp: Vec, tiltRight: Vec): Axes {
             for ((name, v) in listOf("右轉" to turnRight, "抬頭" to lookUp, "右傾" to tiltRight)) {

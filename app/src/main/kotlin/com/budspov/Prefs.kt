@@ -31,6 +31,8 @@ data class Prefs(
     val invertTilt: Boolean = false,
     val stopMode: StopMode = StopMode.HOLD,
     val haptics: Boolean = true,
+    /** 跟隨中點一下耳機就重新對正；這段時間耳機不能控制音樂。 */
+    val earbudTap: Boolean = true,
 ) {
     fun followSettings() = FollowSettings(
         panGain = if (invertPan) -gain.factor else gain.factor,
@@ -44,6 +46,7 @@ data class Prefs(
     fun toMap(): Map<String, Any> = mapOf(
         "theme_mode" to theme.name, "follow_speed" to speed.name, "smooth_preset" to smooth.name, "gain_preset" to gain.name,
         "invert_pan" to invertPan, "invert_tilt" to invertTilt, "stop_mode" to stopMode.name, "haptics_enabled" to haptics,
+        "earbud_tap" to earbudTap,
     )
 
     companion object {
@@ -59,6 +62,7 @@ data class Prefs(
                 invertTilt = saved["invert_tilt"] as? Boolean ?: d.invertTilt,
                 stopMode = pick(saved["stop_mode"], d.stopMode),
                 haptics = saved["haptics_enabled"] as? Boolean ?: d.haptics,
+                earbudTap = saved["earbud_tap"] as? Boolean ?: d.earbudTap,
             )
         }
 

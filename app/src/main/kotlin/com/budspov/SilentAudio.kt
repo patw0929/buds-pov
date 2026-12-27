@@ -40,6 +40,19 @@ class SilentAudio {
         }
     }
 
+    /** 重新開始播放。先播新的再停舊的，中間不會斷；新的播不了就留著舊的。 */
+    fun restart() {
+        val old = track
+        track = null
+        start()
+        if (track == null) {
+            track = old
+        } else if (old != null) {
+            runCatching { old.stop() }
+            old.release()
+        }
+    }
+
     fun stop() {
         val t = track ?: return
         track = null

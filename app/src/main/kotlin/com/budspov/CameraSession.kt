@@ -2,6 +2,7 @@ package com.budspov
 
 import android.content.Context
 import java.io.Closeable
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /** 藍牙配對 → 加入 Wi-Fi → 控制連線。只有使用者按下按鈕時才會送轉動指令。 */
@@ -46,6 +47,13 @@ class CameraSession(context: Context) : Closeable {
     /** 手把角度不對而暫停跟隨；拿回來會自動繼續。 */
     @Volatile var waitingForHandle = false
         private set
+    /** 最近一次重新對正的結果；每次都是新的物件。 */
+    @Volatile var realigned: Realigned? = null
+        private set
+
+    class Realigned(val ok: Boolean)
+
+    private val realign = AtomicBoolean()
     @Volatile private var stopJob = false
     @Volatile private var leaving = false
     private var task: ((FollowRun, CameraLink) -> RunResult)? = null
@@ -129,7 +137,12 @@ class CameraSession(context: Context) : Closeable {
     fun startMove() = start(Job.MOVE) { _, l -> GimbalMove(l, ::cancelled, ::jobStatus, ::log).run() }
 
     fun startFollow(axes: Axes, settings: FollowSettings, head: () -> HeadInput?) = start(Job.FOLLOW) { r, _ ->
-        r.follow(axes, settings, head, { waitingForHandle = it }, { runState = it }) { armed = it }
+        r.follow(axes, settings, head, { waitingForHandle = it }, { runState = it }, { realign.getAndSet(false) }, { realigned = Realigned(it) }) { armed = it }
+    }
+
+    /** 跟隨中把現在看的方向當成正前方；沒有在跟隨時不動作。 */
+    fun realign() {
+        if (job == Job.FOLLOW && armed) realign.set(true)
     }
 
     /** 正在跟隨時會先停止，再回中。 */
@@ -157,6 +170,7 @@ class CameraSession(context: Context) : Closeable {
     private fun begin(kind: Job, action: (FollowRun, CameraLink) -> RunResult) {
         stopJob = false
         leaving = false
+        realign.set(false)
         runState = RunState(centering = true)
         task = action
         job = kind

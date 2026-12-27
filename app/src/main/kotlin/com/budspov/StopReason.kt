@@ -51,8 +51,8 @@ enum class HoldReason(val stop: StopReason) {
     MANUAL(StopReason.USER),
 }
 
-/** 跟隨途中的狀態。[centering] 是還在等頭停穩；[hold] 不是 null 就是暫停中。 */
-data class RunState(val centering: Boolean, val block: StartBlock? = null, val hold: HoldReason? = null)
+/** 跟隨途中的狀態。[centering] 是還在等頭停穩；[hold] 不是 null 就是暫停中；[realigning] 是點了耳機、正在等頭停穩。 */
+data class RunState(val centering: Boolean, val block: StartBlock? = null, val hold: HoldReason? = null, val realigning: Boolean = false)
 
 /**
  * 雲台動作的結果。[stop] 是 null 代表做完了；[refused] 代表還沒開始就拒絕，雲台沒有動過；

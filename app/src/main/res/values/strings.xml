@@ -81,6 +81,8 @@
     <string name="setup_wait_head_body">The camera is ready. Put on the headphones; it usually takes about 7 seconds.</string>
     <string name="setup_calibrate">Ready to calibrate</string>
     <string name="setup_calibrate_body">Hold the phone at eye level and look straight ahead. Each buzz means the next move; hold it for about a second.</string>
+    <string name="setup_steady">Letting the headphones settle</string>
+    <string name="setup_steady_body">Look ahead and keep your head still. This usually takes a few seconds, sometimes up to a minute.</string>
     <string name="row_head">Headphones</string>
     <string name="row_camera">Camera</string>
     <string name="head_on">Connected</string>
@@ -157,10 +159,11 @@
     <!-- 準備好了 -->
     <string name="ready_title">Ready</string>
     <string name="ready_body">Turn your head to check the direction. The gimbal will not move yet.</string>
-    <string name="ready_note">Keep this screen open while following. After you tap, look straight ahead and hold still.</string>
+    <string name="ready_note">Keep this screen open while following. After you tap, look straight ahead and hold still. The lens turns to the front first.</string>
     <string name="btn_start">Start following</string>
     <string name="btn_wait_mode">Waiting for stabilized mode</string>
     <string name="btn_wait_head">Waiting for head data</string>
+    <string name="btn_wait_steady">Waiting for steady tracking</string>
     <string name="btn_wait_pose">Waiting for gimbal data</string>
     <string name="btn_wait_camera">Reconnecting the camera…</string>
     <string name="btn_recenter">Recenter gimbal</string>
@@ -175,6 +178,9 @@
     <string name="run_centering">Look straight ahead</string>
     <string name="run_centering_body">Hold still until it buzzes.</string>
     <string name="run_following">Following</string>
+    <string name="run_tap_hint">Look ahead and tap an earbud to realign</string>
+    <string name="run_realigning">Look straight ahead and hold still</string>
+    <string name="realign_failed">Not realigned. Look ahead, hold still and tap again</string>
     <string name="run_paused">Paused</string>
     <string name="block_head">Waiting for head data</string>
     <string name="block_pose">Waiting for gimbal data</string>
@@ -296,6 +302,8 @@
     <string name="stop_mode_hold">Hold 0.4 s</string>
     <string name="stop_mode_tap">Single tap</string>
     <string name="stop_mode_tap_note">A single tap is easier to hit by accident. Best with the camera on a tripod.</string>
+    <string name="pref_tap">Tap an earbud to realign</string>
+    <string name="pref_tap_note">While following, taps on the earbuds do not control music.</string>
     <string name="pref_haptics">Vibration</string>
     <string name="haptics_off_note">When off, watch the screen for pauses and stops.</string>
     <string name="pref_reset">Reset to defaults</string>

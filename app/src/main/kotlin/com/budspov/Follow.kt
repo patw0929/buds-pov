@@ -80,7 +80,9 @@ class OneEuro(private val cutoff: Double, private val beta: Double) {
     private fun alpha(fc: Double, dt: Double) = 1 / (1 + 1 / (2 * PI * fc * dt))
 }
 
-class Follower(private val axes: Axes, private val cfg: FollowSettings) {
+/** [frontIsStart] 為 true 時，正前方是開始時鏡頭的方向，和電腦版相同；只給比對電腦版的測試用。 */
+class Follower(private val axes: Axes, private val cfg: FollowSettings, private val frontIsStart: Boolean = false) {
+    /** 開始跟隨時的姿態，只用來換算俯仰指令和手把轉向，不是跟隨的正前方。 */
     private var origin: Pose? = null
     var reason = "尚未校正"
         private set
@@ -135,7 +137,10 @@ class Follower(private val axes: Axes, private val cfg: FollowSettings) {
         reason = why
     }
 
-    /** 把目前的頭部方向與鏡頭方向設成共同的「正前方」。成功回傳 null，失敗回傳原因。 */
+    /**
+     * 把現在看的方向對到相機的正前方（水平 0°、相對地面水平）；鏡頭不管原本朝哪裡，都從那裡限速轉過去。
+     * 成功回傳 null，失敗回傳原因。
+     */
     fun center(head: HeadInput?, pose: Pose?, now: Double): String? {
         if (head == null) return block(StartBlock.NO_HEAD, "沒有收到耳機資料")
         if (pose == null) return block(StartBlock.NO_POSE, "沒有收到雲台姿態")
@@ -169,6 +174,30 @@ class Follower(private val axes: Axes, private val cfg: FollowSettings) {
         blocked = null
         holding = null
         return null
+    }
+
+    /**
+     * 跟隨中重新對正：現在看的方向變成正前方，鏡頭限速轉回相機的正前方。
+     * 頭要穩住；條件不符就回傳 false，什麼都不改，呼叫端可以再試。
+     */
+    fun realign(head: HeadInput?, pose: Pose?): Boolean {
+        val o = origin ?: return false
+        if (head == null || pose == null || held || !pose.canFollow || head.reset != reset) return false
+        if (head.drifting != false || head.speed == null || head.speed >= STILL) return false
+        // 手把朝向也要重新記，否則之前轉身的角度會再扣一次
+        val heading = pose.handleHeading
+        if (o.heading != null && heading == null) return false
+        origin = o.copy(heading = heading?.let { Gimbal.wrap(it + o.yaw) })
+        q0 = head.q
+        headAt = head.at
+        raw = Look(0.0, 0.0)
+        look = raw
+        fx = OneEuro(cfg.minCutoff, cfg.beta)
+        fy = OneEuro(cfg.minCutoff, cfg.beta)
+        turn = 0.0
+        turnRaw = 0.0
+        neck = 0.0
+        return true
     }
 
     private fun block(code: StartBlock, why: String): String {
@@ -260,8 +289,9 @@ class Follower(private val axes: Axes, private val cfg: FollowSettings) {
         val excess = if (tilt > 0) maxOf(tilt - HANDLE_SLACK, 0.0) else minOf(tilt + HANDLE_SLACK, 0.0)
         handle = Gimbal.wrap(handle + excess.coerceIn(-HANDLE_SPEED * dt, HANDLE_SPEED * dt))
         neck += Gimbal.wrap(look.right - turn - neck)
-        val want = (o.yaw + neck * cfg.panGain).coerceIn(Gimbal.PAN_MIN, Gimbal.PAN_MAX) to
-            (o.pitch + look.up * cfg.tiltGain).coerceIn(Gimbal.pitchRange(handle))
+        val (frontYaw, frontPitch) = if (frontIsStart) o.yaw to o.pitch else 0.0 to 0.0
+        val want = (frontYaw + neck * cfg.panGain).coerceIn(Gimbal.PAN_MIN, Gimbal.PAN_MAX) to
+            (frontPitch + look.up * cfg.tiltGain).coerceIn(Gimbal.pitchRange(handle))
         if (maxOf(abs(want.first - goal.first), abs(want.second - goal.second)) >= cfg.deadband) goal = want
         val dx = goal.first - target.first
         val dy = goal.second - target.second
@@ -299,11 +329,13 @@ class Follower(private val axes: Axes, private val cfg: FollowSettings) {
  */
 class FollowLoop(private val follower: Follower, private val centerTimeout: Double = CENTER_TIMEOUT) {
     /** [centered] 為 true 時，呼叫端要先記住並切換雲台的速度與俯仰鎖定。 */
-    class Output(val frames: List<Frame>, val centered: Boolean = false)
+    class Output(val frames: List<Frame>, val centered: Boolean = false, /** 重新對正有結果時才不是 null。 */ val realigned: Boolean? = null)
 
     private var paused = false
     private var centerUntil: Double? = null
     val centering get() = centerUntil != null
+    private var realignAt: Double? = null
+    val realigning get() = realignAt != null
 
     /** 還不能開始的原因。 */
     var waiting = ""
@@ -316,6 +348,11 @@ class FollowLoop(private val follower: Follower, private val centerTimeout: Doub
     fun requestCenter(now: Double) {
         centerUntil = now + centerTimeout
         paused = false
+    }
+
+    /** 跟隨中重新對正；最多等 [REALIGN_TIMEOUT] 秒讓頭穩住，等待時照常跟隨。 */
+    fun requestRealign(now: Double) {
+        if (follower.armed && !centering) realignAt = now
     }
 
     fun togglePause() {
@@ -357,6 +394,16 @@ class FollowLoop(private val follower: Follower, private val centerTimeout: Doub
                 follower.disarm("校正失敗：$why", follower.blocked?.stop ?: StopReason.NOT_STILL)
             }
         }
+        var realigned: Boolean? = null
+        realignAt?.let { since ->
+            if (!follower.armed) {
+                realignAt = null
+            } else if (now - since >= REALIGN_SETTLE) { // 點耳機會晃到頭，等這段時間過去再看
+                if (follower.realign(head, pose)) realigned = true
+                else if (now - since > REALIGN_TIMEOUT) realigned = false
+                if (realigned != null) realignAt = null
+            }
+        }
         val frame = if (paused && follower.armed) {
             follower.hold("已暫停")
             null
@@ -364,20 +411,20 @@ class FollowLoop(private val follower: Follower, private val centerTimeout: Doub
             follower.update(head, pose, now)
         }
         if (frame == null) {
-            if (!moving) return Output(emptyList(), centered)
+            if (!moving) return Output(emptyList(), centered, realigned)
             moving = false
             lastPayload = null
-            return Output(listOf(Duml.gimbalStop()), centered)
+            return Output(listOf(Duml.gimbalStop()), centered, realigned)
         }
         // 相同目標不重送，除非鏡頭過了半秒還沒到位（可能掉包）
         val (yaw, pitch) = follower.target
         val late = pose != null && now - lastSent > RESEND_AFTER &&
             maxOf(abs(pose.yaw - yaw), abs(pose.pitch - pitch)) > 1
-        if (!late && frame.payload.contentEquals(lastPayload)) return Output(emptyList(), centered)
+        if (!late && frame.payload.contentEquals(lastPayload)) return Output(emptyList(), centered, realigned)
         lastPayload = frame.payload
         lastSent = now
         moving = true
-        return Output(listOf(frame), centered)
+        return Output(listOf(frame), centered, realigned)
     }
 
     companion object {
@@ -386,5 +433,7 @@ class FollowLoop(private val follower: Follower, private val centerTimeout: Doub
         const val POSE_MAX_AGE = 0.3
         const val CENTER_TIMEOUT = 3.0
         const val RESEND_AFTER = 0.5
+        const val REALIGN_SETTLE = 0.35 // 比 HeadMotion.WINDOW 長一點
+        const val REALIGN_TIMEOUT = 3.0
     }
 }

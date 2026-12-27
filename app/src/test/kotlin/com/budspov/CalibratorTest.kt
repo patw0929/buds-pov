@@ -72,4 +72,97 @@ class CalibratorTest {
         hold(40.0, 1.5)
         assertEquals(Calibrator.Step.FRONT_2, c.step)
     }
+
+    private val usual = Calibrator.usualFor("LinkBuds S")!!
+
+    /** 真機錄音：省掉歪頭，結果要和做完三個動作的完全一樣。 */
+    @Test fun linkBudsSkipTheTiltWithTheSameResult() {
+        val name = "20261226_step2_three_calibrations.csv"
+        val epochs = File("../recordings/$name").readLines().drop(1).map { it.substringBefore(',').toDouble() }
+        val rows = csv(name)
+        // 三次校正真正開始的時間（11:12:18、11:14:04、11:14:58）；中間還有別的動作，不能從頭接著重播
+        for (start in listOf(1798254738.0, 1798254844.0, 1798254898.0)) {
+            val full = Calibrator()
+            val short = Calibrator(usual = usual)
+            for (i in rows.indices) {
+                if (epochs[i] < start || epochs[i] > start + 25) continue
+                if (!full.finished) full.feed(rows[i].first, rows[i].second)
+                if (!short.finished) short.feed(rows[i].first, rows[i].second)
+            }
+            assertEquals("$start", Calibrator.Step.DONE, full.step)
+            assertEquals("$start", Calibrator.Step.DONE, short.step)
+            assertFalse(short.tilt)
+            assertEquals(0.0, short.axes!!.differenceTo(full.axes!!)!!, 1e-3)
+        }
+    }
+
+    @Test fun otherHeadphonesStillNeedTheTilt() {
+        for (n in listOf(null, "", "WF-1000XM5")) assertEquals(null, Calibrator.usualFor(n))
+        assertTrue(Calibrator().tilt)
+    }
+
+    /** 依序停在這些角度（右, 上, 右傾），每次移動 0.6 秒、停 [hold] 秒。 */
+    private fun perform(c: Calibrator, vararg poses: Triple<Int, Int, Int>, hold: Double = 1.5) {
+        var t = 0L
+        var at = Triple(0, 0, 0)
+        fun feed(r: Double, u: Double, l: Double) {
+            t += 40_000_000L
+            c.feed(t, trackerQuat(r, u, l))
+        }
+        repeat(100) { feed(0.0, 0.0, 0.0) }
+        for (p in poses) {
+            for (i in 1..15) {
+                val k = i / 15.0
+                feed(at.first + (p.first - at.first) * k, at.second + (p.second - at.second) * k, at.third + (p.third - at.third) * k)
+            }
+            repeat((hold * 25).toInt()) { feed(p.first.toDouble(), p.second.toDouble(), p.third.toDouble()) }
+            at = p
+        }
+    }
+
+    private val front = Triple(0, 0, 0)
+
+    @Test fun twoMovesAreEnoughWhenTheAxesAreKnown() {
+        val c = Calibrator(usual = SONY_AXES)
+        perform(c, Triple(45, 0, 0), front, Triple(0, 30, 0), front)
+        assertEquals(c.error, Calibrator.Step.DONE, c.step)
+        assertTrue(c.axes!!.differenceTo(SONY_AXES)!! < 1)
+    }
+
+    /** 左右轉反時不能直接採用：要補做歪頭，然後判定失敗。 */
+    @Test fun turningTheWrongWayIsCaught() {
+        val c = Calibrator(usual = SONY_AXES)
+        perform(c, Triple(-45, 0, 0), front, Triple(0, 30, 0), front)
+        assertEquals(Calibrator.Step.TILT, c.step)
+        assertTrue(c.tilt)
+        assertEquals(null, c.axes)
+        val d = Calibrator(usual = SONY_AXES)
+        perform(d, Triple(-45, 0, 0), front, Triple(0, 30, 0), front, Triple(0, 0, 30), front)
+        assertEquals(Calibrator.Step.FAILED, d.step)
+        assertEquals(null, d.axes)
+    }
+
+    /** 戴法和平常差很多：補做歪頭後仍然可以用。 */
+    @Test fun unusualFitFallsBackToThreeMoves() {
+        val odd = Axes(SONY_AXES.up, -SONY_AXES.right, true) // 繞著前方轉 90°
+        val c = Calibrator(usual = odd)
+        perform(c, Triple(45, 0, 0), front, Triple(0, 30, 0), front, Triple(0, 0, 30), front)
+        assertEquals(c.error, Calibrator.Step.DONE, c.step)
+        assertTrue(c.axes!!.differenceTo(SONY_AXES)!! < 1)
+    }
+
+    @Test fun waitsWhileDriftingOrUnknown() {
+        val c = Calibrator()
+        var t = 0L
+        fun still(drifting: Boolean?) = repeat(125) {
+            t += 40_000_000L
+            c.feed(t, IDENTITY, drifting)
+        }
+        still(null)
+        assertEquals(Calibrator.Step.FRONT_1, c.step)
+        still(true)
+        assertEquals(Calibrator.Step.FRONT_1, c.step)
+        still(false)
+        assertEquals(Calibrator.Step.TURN, c.step)
+    }
 }
