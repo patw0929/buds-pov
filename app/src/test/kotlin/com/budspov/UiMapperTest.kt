@@ -195,7 +195,12 @@ class UiMapperTest {
     fun headProblemsAreExplained() {
         val noData = UiInput(camera = on, pose = good, headData = false)
         assertEquals(Act.BLUETOOTH, of<Screen.Setup>(noData).main.act)
-        for (h in HeadIssue.entries) assertNotNull("$h", of<Screen.Setup>(noData.copy(headIssue = h)).banner)
+        for (h in HeadIssue.entries - HeadIssue.PUT_IN_CASE) assertNotNull("$h", of<Screen.Setup>(noData.copy(headIssue = h)).banner)
+        // 放回充電盒的提醒直接當標題；還沒連相機時才用橫幅
+        val case = of<Screen.Setup>(noData.copy(headIssue = HeadIssue.PUT_IN_CASE))
+        assertEquals(Msg(R.string.setup_case), case.title)
+        assertNull(case.banner)
+        assertEquals(Banner(Msg(R.string.hid_case), Tone.WARN), of<Screen.Setup>(UiInput(headData = false, headIssue = HeadIssue.PUT_IN_CASE)).banner)
         val back = UiInput(camera = on, pose = good)
         assertEquals(Msg(R.string.drift_banner), of<Screen.Setup>(back.copy(drifting = true)).banner!!.text)
         for (g in GestureIssue.entries) assertNotNull(of<Screen.Setup>(back.copy(gestureIssue = g)).banner)

@@ -283,6 +283,7 @@ object UiMapper {
             connecting -> R.string.setup_connecting to stage(c.stage)
             failed -> R.string.setup_failed to R.string.setup_body
             !connected -> R.string.setup_title to R.string.setup_body
+            !i.headData && i.headIssue == HeadIssue.PUT_IN_CASE -> R.string.setup_case to R.string.setup_case_body
             !i.headData -> R.string.setup_wait_head to R.string.setup_wait_head_body
             !i.steady -> R.string.setup_steady to R.string.setup_steady_body
             else -> R.string.setup_calibrate to R.string.setup_calibrate_body
@@ -291,6 +292,7 @@ object UiMapper {
             i.bluetoothDenied && !connected -> Banner(Msg(R.string.bluetooth_denied))
             failed -> Banner(issue(c), Tone.BAD)
             connecting -> null // 照著步驟做就好，不要分心
+            connected && !i.headData && i.headIssue == HeadIssue.PUT_IN_CASE -> null // 標題和內文已經說了
             !i.headData && i.headIssue != null -> Banner(headIssue(i.headIssue), if (i.headIssue.needsUser) Tone.WARN else Tone.PLAIN)
             i.drifting && i.steady -> Banner(Msg(R.string.drift_banner)) // 還沒穩定時，標題和內文已經說了
             i.gestureIssue != null -> Banner(Msg(gesture(i.gestureIssue)))
@@ -320,9 +322,6 @@ object UiMapper {
         )
     }
 
-    private val HeadIssue.needsUser get() =
-        this == HeadIssue.NO_HEADSET || this == HeadIssue.SWITCHED_OFF || this == HeadIssue.FAILED || this == HeadIssue.TAP_EARBUDS
-
     private fun headIssue(h: HeadIssue) = Msg(
         when (h) {
             HeadIssue.REREGISTERING -> R.string.hid_reregistering
@@ -332,7 +331,7 @@ object UiMapper {
             HeadIssue.NO_HEADSET -> R.string.hid_no_headset
             HeadIssue.SWITCHED_OFF -> R.string.hid_switched_off
             HeadIssue.FAILED -> R.string.hid_failed
-            HeadIssue.TAP_EARBUDS -> R.string.hid_tap
+            HeadIssue.PUT_IN_CASE -> R.string.hid_case
         }
     )
 

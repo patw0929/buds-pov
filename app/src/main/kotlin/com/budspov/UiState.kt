@@ -79,7 +79,9 @@ class Live(
 enum class HeadsetCheck { NO_PERMISSION, NONE, NO_HEAD_TRACKING, UNTESTED, KNOWN }
 
 /** 補接耳機通道的進度。 */
-enum class HeadIssue { REREGISTERING, RESTARTING, CONNECTING, WAITING_DATA, NO_HEADSET, SWITCHED_OFF, FAILED, TAP_EARBUDS }
+enum class HeadIssue(/** 要使用者動手，App 自己處理不了。 */ val needsUser: Boolean = false) {
+    REREGISTERING, RESTARTING, CONNECTING, WAITING_DATA, NO_HEADSET(true), SWITCHED_OFF(true), FAILED(true), PUT_IN_CASE(true)
+}
 
 /** 校正失效的原因。 */
 enum class CalibrationLost { DATA_GAP, RECONNECTED, RESET }

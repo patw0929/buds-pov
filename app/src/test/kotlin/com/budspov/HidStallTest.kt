@@ -20,10 +20,8 @@ class HidStallTest {
 
     @Test fun reregistersFirstThenRestartsAtMostTwice() {
         assertEquals(listOf(4 to Step.REREGISTER), run(0, 5))
-        assertFalse(s.exhausted)
         // 重新註冊後感測器是新的
         assertEquals(listOf(12 to Step.RESTART, 24 to Step.RESTART), run(5, 300, sensorAt = 4.0))
-        assertTrue(s.exhausted)
     }
 
     @Test fun dataStoppingMidwayIsHandled() {
@@ -33,7 +31,7 @@ class HidStallTest {
 
     @Test fun flowingDataMeansNothingToDo() {
         assertTrue(run(0, 300, data = true).isEmpty())
-        assertFalse(s.exhausted)
+        assertFalse(s.remind)
     }
 
     @Test fun neverWhileMovingOrDisconnected() {
@@ -56,5 +54,45 @@ class HidStallTest {
         run(0, 100)
         run(100, 110, data = true)
         assertTrue(run(110, 300, dataAt = 109.0).isEmpty())
+    }
+
+    @Test fun remindsAfterTenSecondsAndKeepsRetrying() {
+        run(0, 5)
+        run(5, 10, sensorAt = 4.0)
+        assertFalse(s.remind)
+        // 重新註冊後感測器是新的，但不能重新計時
+        assertEquals(listOf(12 to Step.RESTART, 24 to Step.RESTART), run(10, 60, sensorAt = 4.0))
+        assertTrue(s.remind)
+    }
+
+    @Test fun reminderCountsFromTheLastData() {
+        run(0, 6, data = true)
+        run(6, 15, dataAt = 5.0)
+        assertFalse(s.remind)
+        run(15, 16, dataAt = 5.0)
+        assertTrue(s.remind)
+    }
+
+    @Test fun reminderStaysWhileTheSensorIsBrieflyGone() {
+        run(0, 13)
+        run(13, 15, sensorAt = null)
+        assertTrue(s.remind)
+    }
+
+    @Test fun reminderEndsWithDataOrInTheCase() {
+        run(0, 20)
+        run(20, 21, data = true)
+        assertFalse(s.remind)
+        run(21, 40, dataAt = 20.0)
+        assertTrue(s.remind)
+        run(40, 41, audio = null, sensorAt = null)
+        assertFalse(s.remind)
+        run(41, 50, audio = "again", sensorAt = 41.0)
+        assertFalse(s.remind)
+    }
+
+    @Test fun noReminderBeforeTheSensorAppears() {
+        run(0, 60, sensorAt = null)
+        assertFalse(s.remind)
     }
 }

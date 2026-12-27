@@ -166,9 +166,9 @@ Open **More → Preferences**. Settings cannot be changed while following.
 
 Hearing sound does not mean head tracking is connected too. If the app stays on **Waiting for the headphones**, or calibration ignores your moves, try these in order and stop when it works.
 
-1. **Wait.** Wear the earbuds for about half a minute. The app reconnects by itself.
+1. **Put them back in the case.** If there is still no data after about 10 seconds, the app asks you to do this. Put both in, close the lid, wait a few seconds, then wear them again.
 2. **Tap an earbud.** Sometimes this is enough to start the data.
-3. **Put them back in the case.** Put both in, close the lid, wait a few seconds, then wear them again.
+3. **Wait.** The app keeps trying to reconnect for about half a minute.
 4. **Disconnect and reconnect.** Do this for the earbuds in the phone's Bluetooth settings.
 5. **Turn “Input device” off and on.** Open the details of the earbuds in Bluetooth settings to find it. Head movement arrives through this channel, so nothing works while it is off. The name may differ between phones.
 6. **Restart the phone.** Then join Wi-Fi, turn on Wireless debugging and open Buds POV once.

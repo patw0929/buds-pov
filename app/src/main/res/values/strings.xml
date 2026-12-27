@@ -79,6 +79,8 @@
     <string name="setup_failed">Could not connect</string>
     <string name="setup_wait_head">Waiting for the headphones</string>
     <string name="setup_wait_head_body">The camera is ready. Put on the headphones; it usually takes about 7 seconds.</string>
+    <string name="setup_case">Put the earbuds back in the case</string>
+    <string name="setup_case_body">No data is coming in. Put both in, close the lid for a few seconds, then wear them again. The app reconnects by itself.</string>
     <string name="setup_calibrate">Ready to calibrate</string>
     <string name="setup_calibrate_body">Hold the phone at eye level and look straight ahead. Each buzz means the next move; hold it for about a second.</string>
     <string name="setup_steady">Letting the headphones settle</string>
@@ -128,7 +130,7 @@
     <string name="hid_no_headset">These headphones have no head tracking.</string>
     <string name="hid_switched_off">Turn on “Input device” for these headphones in Bluetooth settings.</string>
     <string name="hid_failed">Head tracking did not attach. Disconnect and reconnect the headphones in Bluetooth settings.</string>
-    <string name="hid_tap">Still no data. Tap an earbud, or put both back in the case for a moment.</string>
+    <string name="hid_case">No data from the earbuds. Put both back in the case, close the lid for a few seconds, then wear them again.</string>
     <string name="lost_gap">Head data was interrupted. Calibrate again.</string>
     <string name="lost_reconnected">The headphones reconnected. Calibrate again.</string>
     <string name="lost_reset">The headphones reset their position. Calibrate again.</string>

@@ -78,6 +78,8 @@
     <string name="setup_failed">連不上相機</string>
     <string name="setup_wait_head">等待耳機資料</string>
     <string name="setup_wait_head_body">相機連好了。戴上耳機，通常 7 秒左右就會接上。</string>
+    <string name="setup_case">把耳機放回充電盒</string>
+    <string name="setup_case_body">耳機沒有送資料。兩邊都放進去、蓋上幾秒，再拿出來戴好，App 會自己接上。</string>
     <string name="setup_calibrate">可以校正了</string>
     <string name="setup_calibrate_body">手機舉到眼睛高度，看正前方。每次震動就做下一個動作，停住約 1 秒。</string>
     <string name="setup_steady">等耳機穩定下來</string>
@@ -127,7 +129,7 @@
     <string name="hid_no_headset">連上的耳機沒有頭部動作功能。</string>
     <string name="hid_switched_off">請到藍牙設定，把這副耳機的「輸入裝置」打開。</string>
     <string name="hid_failed">頭部動作沒有接上。請到藍牙設定中斷耳機，再重新連線。</string>
-    <string name="hid_tap">耳機還是沒有資料。點一下耳機；不行就放回充電盒，等一下再拿出來。</string>
+    <string name="hid_case">耳機沒有送資料。兩邊都放回充電盒、蓋上幾秒，再拿出來戴好。</string>
     <string name="lost_gap">耳機資料中斷，請重新校正。</string>
     <string name="lost_reconnected">耳機重新連線，請重新校正。</string>
     <string name="lost_reset">耳機座標重設，請重新校正。</string>

@@ -62,6 +62,7 @@ class HidRetry {
 /**
  * 感測器在、耳機卻不送資料時該做什麼。真機上看過兩種恢復：App 重新註冊感測器後立刻有資料，
  * 以及耳機自己把通道斷開再接回。先做影響小的重新註冊，無效才重接通道。
+ * 重接很少有用，放回充電盒才有用，所以 [REMIND] 秒後就提醒使用者，同時照樣重試。
  */
 class HidStall {
     enum class Step { NONE, REREGISTER, RESTART }
@@ -71,8 +72,13 @@ class HidStall {
     private var lastRestart = Double.NEGATIVE_INFINITY
     private var dataSince: Double? = null
 
-    /** 這次連上已經試完了，只能請使用者處理。 */
-    val exhausted get() = attempts > MAX_RESTARTS
+    private var quietSince: Double? = null
+
+    private val exhausted get() = attempts > MAX_RESTARTS
+
+    /** 太久沒有資料，該請使用者把耳機放回充電盒。App 自己重試不會重新計時。 */
+    var remind = false
+        private set
 
     /** [sensorAt] 感測器出現的時間，沒有就是 null；[dataAt] 這個感測器最後一筆資料的時間，沒送過就是 null。 */
     fun next(now: Double, audio: Any?, ready: Boolean, sensorAt: Double?, dataAt: Double?, busy: Boolean): Step {
@@ -80,13 +86,19 @@ class HidStall {
             current = audio
             attempts = 0
             dataSince = null
+            quietSince = null
+            remind = false
         }
         if (dataAt != null && now - dataAt < 1.0) {
             val since = dataSince ?: now.also { dataSince = it }
             if (now - since >= HidRetry.STABLE) attempts = 0
+            quietSince = null
+            remind = false
             return Step.NONE
         }
         dataSince = null
+        if (audio != null && quietSince == null) quietSince = dataAt ?: sensorAt
+        remind = quietSince?.let { now - it >= REMIND } == true
         if (audio == null || busy || sensorAt == null || exhausted) return Step.NONE
         val quiet = now - (dataAt ?: sensorAt)
         if (attempts == 0) {
@@ -105,5 +117,6 @@ class HidStall {
         const val MAX_RESTARTS = 2
         const val WAIT_FIRST = 4.0
         const val WAIT = 8.0
+        const val REMIND = 10.0
     }
 }

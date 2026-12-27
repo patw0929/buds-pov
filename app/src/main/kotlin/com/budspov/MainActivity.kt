@@ -663,7 +663,7 @@ class MainActivity : Activity(), UiActions {
                 note = HelperStore.note,
                 sensor = sensor != null,
                 headData = s != null && now - s.receivedAtMs <= CALIBRATION_GAP_MS,
-                headIssue = if (sensor != null && s == null && hidStall.exhausted) HeadIssue.TAP_EARBUDS else headIssue,
+                headIssue = if (hidStall.remind && headIssue?.needsUser != true) HeadIssue.PUT_IN_CASE else headIssue,
                 drifting = headInput?.drifting == true,
                 steady = feed.steady,
                 bluetoothDenied = bluetoothDenied,
