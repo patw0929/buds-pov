@@ -124,6 +124,7 @@ data class UiInput(
     val step: Calibrator.Step? = null,
     val tilt: Boolean = true,
     val unresponsive: Boolean = false,
+    val wrongPose: Boolean = false,
     val calibrated: Boolean = false,
     val gestureIssue: GestureIssue? = null,
     val calibrationLost: CalibrationLost? = null,

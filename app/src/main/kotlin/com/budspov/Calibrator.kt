@@ -49,8 +49,21 @@ class Calibrator(private val moveDeg: Double = MOVE_DEG, private val usual: Axes
     /** 等了很久都沒有頭部動作：耳機可能只送出假的角度（真機看過，和頭怎麼動無關）。 */
     var unresponsive = false
         private set
+
+    /** 頭有在動，但等了 [WRONG_POSE_NS] 還沒做到這一步的動作；畫面要說明怎麼補。 */
+    var wrongPose = false
+        private set
+    private var unusual = false // 右轉夠大、方向卻和平常不同：不能再用平常的軸向檢查
     private val fronts = mutableListOf<Quat>()
     private val holds = mutableListOf<Quat>()
+    private val starts = mutableListOf<Quat>() // 每個動作開始前的姿勢，和 [holds] 一一對應
+
+    /**
+     * 抬頭前最近一次停在正前方附近的姿勢。回正只取樣一次，取偏了（真機 2026-12-29：抬了 20° 以上仍過不了）
+     * 就會一直用錯的起點比較，所以停下來就更新。
+     */
+    private var rest: Quat? = null
+    private var retaking = false // 正在重取抬頭前的正前方
 
     /** 右轉時混入的上下角度、抬頭時混入的左右角度，取大的（度）；越小越好。 */
     var leak = 0.0
@@ -68,29 +81,100 @@ class Calibrator(private val moveDeg: Double = MOVE_DEG, private val usual: Axes
 
         if (!moved) moved = window.any { ns - it.ns <= MOVE_NS && it.q.angleTo(q) >= moveDeg }
         unresponsive = step != Step.FRONT_1 && !moved && ns - stepStart > UNRESPONSIVE_NS
+        wrongPose = moved && ns - stepStart > WRONG_POSE_NS && !poseOk(q)
+
+        if (step == Step.UP && drifting == false) updateRest(ns, q)
+
+        if (step == Step.UP && usual != null && !unusual && wrongPose && ns - stepStart > RETAKE_NS) {
+            retakeFront(ns)
+            return true
+        }
 
         // 第一步多等一下，讓使用者按完按鈕後把視線移到正前方
-        val minWait = if (step == Step.FRONT_1) FIRST_WAIT_NS else WINDOW_NS
+        val minWait = if (step == Step.FRONT_1 || retaking) FIRST_WAIT_NS else WINDOW_NS
         if (ns - stepStart < minWait) return false
         if (ns - window.first().ns < WINDOW_NS * 3 / 4) return false
         if (window.any { it.q.angleTo(q) > STILL_DEG }) return false
 
         if (drifting == true || drifting == null && step == Step.FRONT_1) return false
         if (step != Step.FRONT_1 && !moved) return false
+        if (!poseOk(q)) return false
         if (step.gesture) {
-            if (fronts.last().angleTo(q) < MIN_GESTURE_DEG) return false
+            val start = startOf(q)
+            if (start.angleTo(q) < if (step == Step.UP && usual != null && !unusual) MIN_UP_DEG else MIN_GESTURE_DEG) return false
+            if (step == Step.TURN && usual != null && !turnedRight(usual, q)) {
+                unusual = true
+                tilt = true
+            }
+            starts += start
             holds += q
         } else {
             // 要真的從上一個動作回來，才算回正
             if (holds.isNotEmpty()) {
-                val gesture = fronts.last().angleTo(holds.last())
+                val gesture = starts.last().angleTo(holds.last())
                 if (holds.last().angleTo(q) < gesture / 2) return false
-                if (fronts.last().angleTo(q) > MAX_FRONT_SHIFT_DEG) return false
+                if (starts.last().angleTo(q) > MAX_FRONT_SHIFT_DEG) return false
             }
             fronts += q
         }
         next(ns)
         return true
+    }
+
+    private fun turnedRight(a: Axes, q: Quat): Boolean {
+        val l = a.look(q, fronts.last())
+        return l.right >= MIN_TURN_DEG && abs(l.up) <= l.right * 0.4
+    }
+
+    private fun raised(a: Axes, q: Quat, from: Quat): Boolean {
+        val l = a.look(q, from)
+        return l.up >= MIN_UP_DEG && abs(l.right) <= l.up * 0.6
+    }
+
+    private fun startOf(q: Quat): Quat {
+        val r = rest
+        val front = fronts.last()
+        // 原本的正前方可以用就照舊，過不了才用更新的起點
+        return if (step == Step.UP && usual != null && !unusual && r != null && !raised(usual, q, front) && raised(usual, q, r)) r else front
+    }
+
+    /** 離兩次正前方都太遠、或已經開始抬頭的姿勢不算；低頭也不算，否則從低頭回正會被當成抬頭。 */
+    private fun updateRest(ns: Long, q: Quat) {
+        val a = usual?.takeIf { !unusual } ?: return
+        val recent = window.filter { ns - it.ns <= REST_NS }
+        if (ns - recent.first().ns < REST_NS * 3 / 4 || recent.any { it.q.angleTo(q) > STILL_DEG }) return
+        val looks = fronts.map { a.look(q, it) }
+        if (looks.any { abs(it.right) <= MAX_KNOWN_SHIFT_DEG && it.up in -MAX_REST_DOWN_DEG..MAX_REST_UP_DEG }) rest = q
+    }
+
+    /** 寫進異常記錄用：現在的姿勢和這一步的起點差多少。 */
+    fun describe(q: Quat): String {
+        val from = fronts.lastOrNull() ?: return "$step"
+        fun f(l: Look) = "R%.1f U%.1f".format(java.util.Locale.US, l.right, l.up)
+        val a = usual ?: return "$step angle=${from.angleTo(q).roundToInt()}"
+        return "$step unusual=$unusual ${f(a.look(q, from))} rest=${rest?.let { f(a.look(it, from)) }}"
+    }
+
+    /**
+     * 這一步的方向和角度對不對。只看總角度會把「往左偏 15°」當成抬頭（2026-12-29 真機發生過，用 ESP32 版的同一套判斷）。
+     * 右轉夠大但方向和平常不同時仍然接受：可能是戴法不同，改成補做歪頭，最後再判斷。
+     */
+    private fun poseOk(q: Quat): Boolean {
+        val front = fronts.lastOrNull() ?: return true
+        val known = usual.takeIf { !unusual }
+        return when (step) {
+            Step.TURN -> known == null || turnedRight(known, q) || front.angleTo(q) >= MIN_TURN_DEG
+            Step.UP -> if (known != null) {
+                raised(known, q, front) || rest?.let { raised(known, q, it) } == true
+            } else {
+                // 不知道軸向：至少不能和右轉是同一個方向
+                val turn = (fronts[0].conj() * holds[0]).rotvec()
+                val v = (front.conj() * q).rotvec()
+                abs(turn dot v) <= turn.norm * v.norm * 0.6
+            }
+            Step.FRONT_2, Step.FRONT_3, Step.FRONT_4 -> starts.last().angleTo(q) <= if (known != null) MAX_KNOWN_SHIFT_DEG else MAX_FRONT_SHIFT_DEG
+            else -> true
+        }
     }
 
     fun fail(reason: String, code: GestureIssue = GestureIssue.UNCLEAR) {
@@ -100,11 +184,25 @@ class Calibrator(private val moveDeg: Double = MOVE_DEG, private val usual: Axes
         step = Step.FAILED
     }
 
+    /** 抬頭一直過不了：多半是正前方取偏太多，退回上一步重取，不用從頭來。 */
+    private fun retakeFront(ns: Long) {
+        fronts.removeAt(fronts.lastIndex)
+        rest = null
+        window.clear()
+        stepStart = ns
+        moved = true // 可能已經看著正前方，不必再動一次
+        wrongPose = false
+        retaking = true
+        step = Step.FRONT_2
+    }
+
     private fun next(ns: Long) {
+        retaking = false
         window.clear()
         stepStart = ns
         moved = false
         unresponsive = false
+        wrongPose = false
         if (step == Step.FRONT_3 && !tilt) {
             if (finishWithoutTilt()) return
             tilt = true
@@ -118,7 +216,7 @@ class Calibrator(private val moveDeg: Double = MOVE_DEG, private val usual: Axes
 
     /** 每個動作的旋轉向量。人回正時常會偏一點，所以取「前、後兩次正前方」的平均。 */
     private fun moves() = holds.mapIndexed { i, hold ->
-        val a = (fronts[i].conj() * hold).rotvec()
+        val a = (starts[i].conj() * hold).rotvec()
         val b = (fronts[i + 1].conj() * hold).rotvec()
         Vec((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
     }
@@ -174,6 +272,16 @@ class Calibrator(private val moveDeg: Double = MOVE_DEG, private val usual: Axes
         const val UNRESPONSIVE_NS = 10_000_000_000L
         const val MIN_GESTURE_DEG = 15.0
         const val MAX_FRONT_SHIFT_DEG = 30.0
+
+        /** 知道平常的軸向時的門檻。真機正常校正：右轉 41–55°，抬頭 15–20°，回正通常偏 10° 內、偶爾到 20°。 */
+        const val MIN_TURN_DEG = 30.0
+        const val MIN_UP_DEG = 12.0
+        const val MAX_KNOWN_SHIFT_DEG = 20.0
+        const val RETAKE_NS = 15_000_000_000L
+        const val REST_NS = 400_000_000L
+        const val MAX_REST_UP_DEG = 8.0
+        const val MAX_REST_DOWN_DEG = 9.0 // 要小於 [MIN_UP_DEG]
+        const val WRONG_POSE_NS = 6_000_000_000L
         const val MAX_LEAK_DEG = 15.0
 
         /** 和平常的軸向最多差幾度。真機 9 次校正最多差 12.5°；左右轉反會差 180°。 */

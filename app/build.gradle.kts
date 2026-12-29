@@ -10,8 +10,8 @@ android {
         applicationId = "com.budspov"
         minSdk = 33
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.9.3"
+        versionCode = 18
+        versionName = "0.9.5"
     }
     // 金鑰和密碼都不在專案裡，由 tools/build_release.sh 帶入；沒有金鑰時正式版不簽章
     val keystore = providers.environmentVariable("BUDSPOV_KEYSTORE").orNull

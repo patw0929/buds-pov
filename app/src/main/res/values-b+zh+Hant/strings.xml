@@ -156,6 +156,9 @@
     <string name="cal_p3">歪頭</string>
     <string name="cal_hint">停穩約 1 秒，震動後做下一步</string>
     <string name="cal_unresponsive">偵測不到頭部動作。如果已經動了，把兩邊耳機放回充電盒，等一下再拿出來。</string>
+    <string name="cal_more_turn">再往右轉大一點，約 45°，然後停住。</string>
+    <string name="cal_more_up">先看正前方停一下，再直直抬頭約 30°，停住。</string>
+    <string name="cal_more_front">回到一開始看的正前方，然後停住。</string>
 
     <!-- 準備好了 -->
     <string name="ready_title">準備好了</string>

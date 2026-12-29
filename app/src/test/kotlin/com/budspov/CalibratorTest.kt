@@ -151,6 +151,84 @@ class CalibratorTest {
         assertTrue(c.axes!!.differenceTo(SONY_AXES)!! < 1)
     }
 
+    /** 真機（2026-12-29）：右轉只有 16°、抬頭其實是往左偏，舊版卻顯示校正完成。 */
+    @Test fun smallOrSidewaysMovesAreNotAccepted() {
+        val c = Calibrator(usual = SONY_AXES)
+        perform(c, Triple(16, -1, 0), Triple(8, -1, 0), Triple(-7, 1, 0), Triple(-9, -20, 0), hold = 7.0)
+        assertEquals(Calibrator.Step.TURN, c.step)
+        assertTrue(c.wrongPose)
+
+        val up = Calibrator(usual = SONY_AXES)
+        perform(up, Triple(45, 0, 0), front, Triple(-24, 1, 0), hold = 7.0)
+        assertEquals(Calibrator.Step.UP, up.step)
+        assertTrue(up.wrongPose)
+
+        val down = Calibrator(usual = SONY_AXES)
+        perform(down, Triple(45, 0, 0), front, Triple(0, -25, 0), hold = 7.0)
+        assertEquals(Calibrator.Step.UP, down.step)
+    }
+
+    @Test fun mustReallyReturnToTheFront() {
+        val c = Calibrator(usual = SONY_AXES)
+        perform(c, Triple(45, 0, 0), Triple(22, 0, 0), hold = 7.0)
+        assertEquals(Calibrator.Step.FRONT_2, c.step)
+        assertTrue(c.wrongPose)
+        val d = Calibrator(usual = SONY_AXES)
+        perform(d, Triple(45, 0, 0), front, Triple(0, 25, 0), Triple(0, -21, 0), hold = 7.0)
+        assertEquals(Calibrator.Step.FRONT_3, d.step)
+    }
+
+    /** 照提示補足後要能完成，提示也要消失。 */
+    @Test fun correctingTheMoveFinishes() {
+        val c = Calibrator(usual = SONY_AXES)
+        perform(c, Triple(12, 0, 0), Triple(48, 0, 0), Triple(-6, -3, 0), Triple(-24, 0, 0), Triple(5, 22, 0), front, hold = 7.0)
+        assertEquals(c.error, Calibrator.Step.DONE, c.step)
+        assertFalse(c.wrongPose)
+        assertFalse(c.tilt)
+        assertTrue(c.axes!!.differenceTo(SONY_AXES)!! < 8)
+    }
+
+    /** 真機（2026-12-29）：回正時取到偏掉的正前方，之後抬得再正確也過不了。 */
+    @Test fun aBadFrontDoesNotBlockLookingUp() {
+        for (bad in listOf(Triple(-15, 0, 0), Triple(15, 0, 0), Triple(0, 11, 0), Triple(-12, 8, 0))) {
+            val c = Calibrator(usual = SONY_AXES)
+            perform(c, Triple(45, 0, 0), bad, front, Triple(0, 20, 0), front)
+            assertEquals("$bad ${c.error}", Calibrator.Step.DONE, c.step)
+            assertTrue("$bad", c.axes!!.differenceTo(SONY_AXES)!! < 10)
+        }
+    }
+
+    /** 正前方取得太高，更新起點也救不回來：要自動退回重取，不能卡住。 */
+    @Test fun aFrontThatIsFarTooHighIsTakenAgain() {
+        val c = Calibrator(usual = SONY_AXES)
+        val up = Triple(0, 20, 0)
+        val high = Triple(0, 18, 0)
+        perform(c, Triple(45, 0, 0), high, front, up, front, hold = 3.0)
+        assertEquals(Calibrator.Step.UP, c.step) // 還沒到重取的時間
+        assertTrue(c.wrongPose)
+        val d = Calibrator(usual = SONY_AXES)
+        perform(d, Triple(45, 0, 0), high, front, up, front, up, front, up, front, front, up, front, hold = 3.0)
+        assertEquals(d.error, Calibrator.Step.DONE, d.step)
+        assertTrue(d.axes!!.differenceTo(SONY_AXES)!! < 10)
+    }
+
+    /** 起點可以更新，但低頭再回正不能算抬頭。 */
+    @Test fun returningFromLookingDownIsNotLookingUp() {
+        for (down in listOf(-8, -11, -15, -25)) {
+            val c = Calibrator(usual = SONY_AXES)
+            perform(c, Triple(45, 0, 0), front, Triple(0, down, 0), front, hold = 3.0)
+            assertEquals("$down", Calibrator.Step.UP, c.step)
+        }
+    }
+
+    /** 不認得的耳機：抬頭時又轉頭，不能前進。 */
+    @Test fun otherHeadphonesAlsoRejectATurnInsteadOfLookingUp() {
+        val c = Calibrator()
+        perform(c, Triple(45, 0, 0), front, Triple(-24, 1, 0), hold = 7.0)
+        assertEquals(Calibrator.Step.UP, c.step)
+        assertTrue(c.wrongPose)
+    }
+
     @Test fun waitsWhileDriftingOrUnknown() {
         val c = Calibrator()
         var t = 0L

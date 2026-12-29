@@ -52,6 +52,7 @@ class MainActivity : Activity(), UiActions {
     private var handleWaiting = false
     private var leaving = false
     private var unresponsive = false
+    private var wrongPose = false
     private val audio: AudioManager by lazy { getSystemService(AudioManager::class.java) }
     private val vibrator: Vibrator by lazy { getSystemService(VibratorManager::class.java).defaultVibrator }
 
@@ -546,6 +547,11 @@ class MainActivity : Activity(), UiActions {
             buzz(if (c.finished) 500 else 150)
             Trace.i("calibration step → ${c.step}")
         }
+        if (c.wrongPose && !wrongPose) c.describe(s.q).let {
+            Trace.i("calibration pose $it")
+            Trace.incidents?.fact("calibration pose", it)
+        }
+        wrongPose = c.wrongPose
         if (c.unresponsive && !unresponsive) Trace.trigger(Incidents.Reason.FAKE_ANGLE, "step=${c.step}")
         unresponsive = c.unresponsive
         if (c.finished) finishCalibration(c)
@@ -570,6 +576,7 @@ class MainActivity : Activity(), UiActions {
         lastRun = null
         calibrator = Calibrator(usual = Calibrator.usualFor(sensor?.name))
         unresponsive = false
+        wrongPose = false
     }
 
     private fun finishCalibration(c: Calibrator) {
@@ -675,6 +682,7 @@ class MainActivity : Activity(), UiActions {
                 step = calibrator?.step,
                 tilt = calibrator?.tilt != false,
                 unresponsive = calibrator?.unresponsive == true,
+                wrongPose = calibrator?.wrongPose == true,
                 calibrated = axes != null,
                 gestureIssue = gestureIssue,
                 calibrationLost = calibrationLost,

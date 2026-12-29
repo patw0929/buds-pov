@@ -385,7 +385,16 @@ object UiMapper {
         }
         return Screen.Calibrating(
             Msg(title), Msg(body), step, step.ordinal.coerceAtMost(7),
-            if (i.drifting) Banner(Msg(R.string.drift_banner)) else if (i.unresponsive) Banner(Msg(R.string.cal_unresponsive)) else null,
+            when {
+                i.drifting -> Banner(Msg(R.string.drift_banner))
+                i.unresponsive -> Banner(Msg(R.string.cal_unresponsive))
+                i.wrongPose -> when (step) {
+                    Calibrator.Step.TURN -> Banner(Msg(R.string.cal_more_turn))
+                    Calibrator.Step.UP -> Banner(Msg(R.string.cal_more_up))
+                    else -> Banner(Msg(R.string.cal_more_front))
+                }
+                else -> null
+            },
             i.tilt,
         )
     }

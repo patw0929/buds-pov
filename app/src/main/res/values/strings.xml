@@ -157,6 +157,9 @@
     <string name="cal_p3">Tilt</string>
     <string name="cal_hint">Hold for about a second; a buzz means next</string>
     <string name="cal_unresponsive">No head movement detected. If you did move, put both earbuds in the case for a moment.</string>
+    <string name="cal_more_turn">Turn further to the right, about 45°, then hold still.</string>
+    <string name="cal_more_up">Look straight ahead and pause. Then look straight up about 30° and hold still.</string>
+    <string name="cal_more_front">Look straight ahead again, as you did at the start, then hold still.</string>
 
     <!-- 準備好了 -->
     <string name="ready_title">Ready</string>

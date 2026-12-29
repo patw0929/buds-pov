@@ -189,6 +189,12 @@ class UiMapperTest {
         assertEquals((0..6).toList(), shown.map { it.done })
         assertNull(shown[1].banner)
         assertNotNull(of<Screen.Calibrating>(ready.copy(step = Calibrator.Step.TURN, unresponsive = true)).banner)
+        assertEquals(
+            listOf(R.string.cal_more_turn, R.string.cal_more_up, R.string.cal_more_front),
+            listOf(Calibrator.Step.TURN, Calibrator.Step.UP, Calibrator.Step.FRONT_3).map {
+                of<Screen.Calibrating>(ready.copy(step = it, wrongPose = true)).banner!!.text.id
+            },
+        )
     }
 
     @Test
