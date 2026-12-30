@@ -34,6 +34,9 @@ interface UiActions {
     fun lock(on: Boolean)
     fun change(p: Prefs)
 
+    /** 從清單選了一台相機。 */
+    fun pick(camera: CameraId)
+
     /** 空字串代表跟隨系統。 */
     fun language(tag: String)
 }
@@ -44,6 +47,9 @@ interface UiActions {
  */
 /** 已確認裝置的清單放在 GitHub 的 SUPPORTED_DEVICES.md，新增裝置才不用更新 App。null 時不顯示連結。 */
 val DEVICES_URL: String? = "https://github.com/patw0929/buds-pov/blob/main/SUPPORTED_DEVICES.md"
+
+/** 原始碼。 */
+const val SOURCE_URL = "https://github.com/patw0929/buds-pov"
 
 class ScreenHost(private val activity: Activity, private val actions: UiActions, private val devicesUrl: String? = DEVICES_URL) {
     val root = FrameLayout(activity)
@@ -97,6 +103,9 @@ class ScreenHost(private val activity: Activity, private val actions: UiActions,
             is Screen.Stopped -> stopped(s)
             is Screen.More -> more(s)
             is Screen.Preferences -> preferences(s)
+            is Screen.Cameras -> cameras(s)
+            is Screen.CurrentCamera -> currentCamera(s)
+            is Screen.About -> about(s)
             is Screen.Diagnostics -> diagnostics()
             is Screen.Logs -> logs(s)
             is Screen.Support -> support()
@@ -278,6 +287,12 @@ class ScreenHost(private val activity: Activity, private val actions: UiActions,
                 addView(text(str(r.value), 15f, if (r.tone == Tone.OK) p.ok else if (r.tone == Tone.BAD) p.bad else p.ink2, 500).apply {
                     gravity = Gravity.END
                 }, lp(0, WRAP, 1f).apply { marginStart = dp(12) })
+                if (r.act != Act.NONE) {
+                    addView(IconView(activity, IconView.Kind.CHEVRON, p.ink3), lp(dp(18), dp(18)).apply { marginStart = dp(6) })
+                    pressable(this, null, p.ink, 12f)
+                    accessibilityDelegate = asButton
+                    setOnClickListener { actions.act(r.act) }
+                }
             })
         }
     }
@@ -564,7 +579,8 @@ class ScreenHost(private val activity: Activity, private val actions: UiActions,
             )
         ).put(
             group(
-                R.string.grp_gimbal,
+                R.string.row_camera,
+                item(str(R.string.cam_title), s.camera, enabled = s.canChoose) { actions.act(Act.CHOOSE_CAMERA) },
                 item(str(R.string.more_test), str(R.string.more_test_value), enabled = s.canTest) { confirmTest() },
                 if (s.cameraActive) item(str(R.string.more_disconnect), null, p.bad) { actions.act(Act.DISCONNECT); actions.open(null) } else null,
             )
@@ -584,10 +600,58 @@ class ScreenHost(private val activity: Activity, private val actions: UiActions,
         ).put(
             group(
                 R.string.grp_about,
+                item(str(R.string.more_about), null) { actions.open(Page.ABOUT) },
                 item(str(R.string.more_support), null) { actions.open(Page.SUPPORT) },
                 item(str(R.string.more_licenses), null) { actions.open(Page.LICENSES) },
             )
         ).space(20),
+        null,
+    )
+
+    // ---- 相機 ----
+
+    private fun cameras(s: Screen.Cameras): View {
+        val content = column(banner(s.banner))
+        if (s.list.isNotEmpty()) {
+            content.put(group(R.string.cam_nearby, *s.list.map(::cameraItem).toTypedArray()))
+                .put(note(if (s.list.any { !it.id.model.verified }) R.string.cam_untested else R.string.cam_closer))
+        } else if (s.banner == null) {
+            content.put(title(Msg(R.string.cam_searching), size = 24f), 24).put(text(str(R.string.cam_searching_body), 16f, p.ink2), 8)
+        }
+        return page(backBar(R.string.cam_title), content.space(20), s.main?.let { column(primary(it)) })
+    }
+
+    private fun cameraItem(c: CameraRow): View {
+        val signal = str(
+            when (c.signal) {
+                Signal.GONE -> R.string.cam_gone
+                Signal.WEAK -> R.string.cam_weak
+                Signal.MEDIUM -> R.string.cam_medium
+                Signal.STRONG -> R.string.cam_strong
+            }
+        )
+        val value = if (c.last) activity.getString(R.string.cam_last, signal) else signal
+        return item(c.id.label, value, if (c.id.model.verified) p.ink else p.warn, c.signal != Signal.GONE) { actions.pick(c.id) }
+    }
+
+    private fun currentCamera(s: Screen.CurrentCamera) = page(
+        backBar(R.string.row_camera),
+        column(title(s.name?.let { Msg(R.string.cam_name, it) } ?: Msg(R.string.row_camera), size = 26f)).apply { setPadding(dp(4), dp(24), dp(4), 0) }
+            .put(text(str(s.status), 17f, if (s.connected) p.ok else p.ink2, 500), 6).put(banner(s.banner), 16).space(20),
+        column(secondary(Btn(Msg(R.string.cam_change), Act.CHANGE_CAMERA)))
+            .put(secondary(Btn(Msg(if (s.connected) R.string.more_disconnect else R.string.btn_cancel), Act.DISCONNECT)), 10),
+    )
+
+    private fun about(s: Screen.About) = page(
+        backBar(R.string.more_about),
+        column(title(Msg(R.string.app_name))).apply { setPadding(0, dp(24), 0, 0) }.put(
+            group(
+                R.string.more_about,
+                item(str(R.string.about_version), s.version, click = null),
+                item(str(R.string.about_author), "Patrick Wang (@patw0929)", click = null),
+                item(str(R.string.about_source), "GitHub") { openWeb(SOURCE_URL) },
+            )
+        ).put(note(R.string.sup_unofficial)).space(20),
         null,
     )
 

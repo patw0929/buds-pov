@@ -5,8 +5,8 @@ import java.io.Closeable
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
-/** 藍牙配對 → 加入 Wi-Fi → 控制連線。只有使用者按下按鈕時才會送轉動指令。 */
-class CameraSession(context: Context) : Closeable {
+/** 藍牙配對 → 加入 Wi-Fi → 控制連線。只有使用者按下按鈕時才會送轉動指令。[target] 是要連的相機，null 時連附近唯一的一台。 */
+class CameraSession(context: Context, target: CameraId? = null) : Closeable {
     enum class State { CONNECTING, CONNECTED, ENDED }
 
     @Volatile var state = State.CONNECTING
@@ -60,9 +60,11 @@ class CameraSession(context: Context) : Closeable {
     private var next: Pair<Job, (FollowRun, CameraLink) -> RunResult>? = null
     private val lock = Any()
 
-    private val ble = BleLink(context.applicationContext, ::status)
+    private val ble = BleLink(context.applicationContext, target, ::status)
     private val wifi = CameraWifiJoiner(context.applicationContext)
-    val model get() = ble.model
+
+    /** 正在連的那一台；還沒找到時是 null。 */
+    val found get() = ble.found
 
     init {
         thread(isDaemon = true, name = "camera-session") {

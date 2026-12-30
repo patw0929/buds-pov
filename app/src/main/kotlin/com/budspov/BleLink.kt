@@ -9,9 +9,6 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
-import android.bluetooth.le.ScanCallback
-import android.bluetooth.le.ScanResult
-import android.bluetooth.le.ScanSettings
 import android.content.Context
 import java.io.Closeable
 import java.io.IOException
@@ -23,10 +20,10 @@ import kotlin.concurrent.thread
 
 /**
  * 用藍牙喚醒相機的 Wi-Fi。流程參考 OpenCine 的 BleLink.kt（Apache-2.0，見 reference-python/NOTICE）。
- * [open] 會等待，不能在主執行緒呼叫。呼叫前要先取得藍牙權限。
+ * [target] 是要連的那一台；null 時連附近唯一的一台。[open] 會等待，不能在主執行緒呼叫。呼叫前要先取得藍牙權限。
  */
 @SuppressLint("MissingPermission")
-class BleLink(private val context: Context, private val status: (CameraStage) -> Unit) : Closeable {
+class BleLink(private val context: Context, private val target: CameraId?, private val status: (CameraStage) -> Unit) : Closeable {
     private class Event(val kind: String, val status: Int)
 
     private val events = LinkedBlockingQueue<Event>()
@@ -37,8 +34,8 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
     @Volatile private var lost = false
     val isConnected get() = !closed && !lost
 
-    /** 找到的相機機型；還沒找到時是 null。 */
-    @Volatile var model: CameraModel? = null
+    /** 找到的相機；還沒找到時是 null。 */
+    @Volatile var found: CameraId? = null
         private set
 
     private val pairing = Pairing(::writeFrame, ::checkAlive)
@@ -71,51 +68,34 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
     // ---- 尋找 ----
 
     private fun scan(): BluetoothDevice {
-        class Found(val device: BluetoothDevice, val seen: CameraModel.Seen)
-
-        val found = ConcurrentHashMap<String, Found>()
-        val failure = LinkedBlockingQueue<Int>()
-        val callback = object : ScanCallback() {
-            override fun onScanResult(callbackType: Int, result: ScanResult) {
-                val record = result.scanRecord ?: return
-                val name = record.deviceName ?: result.device.name ?: ""
-                val isDji = DJI_IDS.any { record.getManufacturerSpecificData(it) != null }
-                if (isDji || name.contains("osmo", true) || name.contains("pocket", true)) {
-                    // 每次廣播不一定都有名稱和機型代碼，不能蓋掉先前收到的
-                    val before = found[result.device.address]?.seen
-                    val code = record.getManufacturerSpecificData(DJI_ID)?.let(BleAdvert::modelCode) ?: before?.code
-                    found[result.device.address] = Found(result.device, CameraModel.Seen(name.ifEmpty { before?.name ?: UNNAMED }, code))
-                }
-            }
-
-            override fun onScanFailed(errorCode: Int) {
-                failure.put(errorCode)
-            }
+        val scan = CameraScan(adapter!!)
+        fun use(address: String): BluetoothDevice {
+            val id = scan.list.id(address)
+            found = id
+            // 不記錄名稱和位址
+            Trace.i("camera model=${id?.model} chosen=${target != null}")
+            return scan.device(address)!!
         }
-        val scanner = adapter?.bluetoothLeScanner ?: throw CameraException("手機的藍牙無法掃描", CameraIssue.BLUETOOTH_FAILED)
-        scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
+        if (!scan.start()) throw CameraException("手機的藍牙無法掃描", CameraIssue.BLUETOOTH_FAILED)
         try {
             val start = monotonic()
             var pocketAt: Double? = null
             while (monotonic() - start < 20) {
                 checkAlive()
-                failure.poll(200, TimeUnit.MILLISECONDS)?.let { throw CameraException("藍牙掃描失敗（代碼 $it）", CameraIssue.BLUETOOTH_FAILED) }
-                val all = found.values.toList()
-                val pockets = all.filter { CameraModel.of(it.seen) != null }
-                if (pockets.isNotEmpty() && pocketAt == null) pocketAt = monotonic()
+                Thread.sleep(200)
+                scan.failure?.let { throw CameraException("藍牙掃描失敗（代碼 $it）", CameraIssue.BLUETOOTH_FAILED) }
+                if (target != null) { // 有指定就只連那一台，不會改連別台
+                    if (scan.list.id(target.address) != null) return use(target.address)
+                    continue
+                }
+                val all = scan.list.found()
+                if (all.any { CameraModel.of(it.seen) != null } && pocketAt == null) pocketAt = monotonic()
                 // 多等一下，確認附近沒有第二台；不要配對到別的 DJI 裝置
                 if (pocketAt?.let { monotonic() - it <= 1.5 } ?: (monotonic() - start <= 8)) continue
                 // 只連已確認的機型，其他的一律擋下，也不和它配對
                 when (val c = CameraModel.choose(all.map { it.seen })) {
-                    is CameraModel.Choice.Use -> {
-                        val seen = all[c.index].seen
-                        model = CameraModel.of(seen)
-                        // 不記錄使用者取的名稱
-                        Trace.i("camera model=$model code=${seen.code?.toString(16)} byName=${CameraModel.of(seen.name)}")
-                        return all[c.index].device
-                    }
-                    is CameraModel.Choice.Many ->
-                        throw CameraException("附近有多台可以連的相機", CameraIssue.MULTIPLE, c.names.joinToString("、"))
+                    is CameraModel.Choice.Use -> return use(all[c.index].address)
+                    is CameraModel.Choice.Many -> throw CameraException("附近有多台可以連的相機", CameraIssue.MULTIPLE)
                     is CameraModel.Choice.Unsupported -> if (all.isNotEmpty() && monotonic() - start > 8) {
                         val models = all.map { "${CameraModel.of(it.seen.name)}/${it.seen.code?.toString(16)}" }
                         throw CameraException("不支援的機型 $models", CameraIssue.UNSUPPORTED, all.joinToString("、") { it.seen.name })
@@ -123,8 +103,9 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
                 }
             }
         } finally {
-            runCatching { scanner.stopScan(callback) }
+            scan.close()
         }
+        if (target != null) throw CameraException("找不到選定的相機", CameraIssue.CHOSEN_NOT_FOUND)
         throw CameraException("找不到相機。請把 Pocket 4 開機、靠近手機，並關閉 DJI Mimo", CameraIssue.NOT_FOUND)
     }
 
@@ -212,9 +193,6 @@ class BleLink(private val context: Context, private val status: (CameraStage) ->
     }
 
     private companion object {
-        const val UNNAMED = "DJI ?"
-        const val DJI_ID = 0x08AA
-        val DJI_IDS = intArrayOf(DJI_ID, 0xF7AA) // F7AA 是別的品牌沿用 DJI 的代碼，連線方式不同，所以不採用它的機型代碼
         fun uuid(short: String): UUID = UUID.fromString("0000$short-0000-1000-8000-00805f9b34fb")
         val FFF0 = uuid("fff0")
         val FFF4 = uuid("fff4")

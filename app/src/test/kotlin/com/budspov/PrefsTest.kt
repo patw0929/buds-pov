@@ -36,6 +36,15 @@ class PrefsTest {
     }
 
     @Test
+    fun remembersTheCamera() {
+        val saved = mapOf("camera_address" to "00:11:22:33:44:55", "camera_model" to "POCKET_4", "camera_tag" to "1A2B")
+        assertEquals(CameraId("00:11:22:33:44:55", CameraModel.POCKET_4, "1A2B"), PrefsStore.cameraFrom(saved))
+        assertEquals(null, PrefsStore.cameraFrom(emptyMap<String, Any>()))
+        assertEquals(null, PrefsStore.cameraFrom(saved + ("camera_model" to "POCKET_9")))
+        assertEquals(null, PrefsStore.cameraFrom(saved + ("camera_address" to 3)))
+    }
+
+    @Test
     fun lockedWhileTheGimbalMoves() {
         for (j in CameraSession.Job.entries) assertEquals(j == CameraSession.Job.NONE, Prefs.canEdit(j))
     }

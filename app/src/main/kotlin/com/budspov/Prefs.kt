@@ -88,6 +88,23 @@ class PrefsStore(private val file: SharedPreferences) {
         return true
     }
 
+    /** 上次連上的相機；沒有就是 null。只存在手機裡。 */
+    var camera: CameraId? = cameraFrom(file.all)
+        set(v) {
+            if (v == field) return
+            field = v
+            file.edit().putString("camera_address", v?.address).putString("camera_model", v?.model?.name).putString("camera_tag", v?.tag).apply()
+        }
+
+    companion object {
+        /** 沒存過或認不得的機型都當成沒有。 */
+        fun cameraFrom(saved: Map<String, *>): CameraId? {
+            val address = (saved["camera_address"] as? String)?.takeIf { it.isNotEmpty() } ?: return null
+            val model = CameraModel.entries.firstOrNull { it.name == saved["camera_model"] } ?: return null
+            return CameraId(address, model, saved["camera_tag"] as? String ?: "")
+        }
+    }
+
     /** 通過第一次的相容性檢查。 */
     var compatPassed: Boolean
         get() = file.getBoolean("compat_passed", false)

@@ -7,18 +7,20 @@ data class Msg(val id: Int, val args: List<Any> = emptyList()) {
 
 /** 使用者按下按鈕後要做的事，由 MainActivity 執行。 */
 enum class Act {
-    NONE, PASS_COMPAT, ALLOW_BLUETOOTH, PAIR, OPEN_ADB, START_HELPER, BLUETOOTH, APP_SETTINGS, CONNECT, DISCONNECT,
+    NONE, PASS_COMPAT, ALLOW_BLUETOOTH, PAIR, OPEN_ADB, START_HELPER, BLUETOOTH, APP_SETTINGS, CONNECT, DISCONNECT, CHOOSE_CAMERA, CHANGE_CAMERA,
     CALIBRATE, CANCEL_CALIBRATION, START, STOP, RECENTER, TEST_MOVE, SAVE_LOG,
 }
 
 /** 從「更多」進去的頁面。 */
-enum class Page { MORE, PREFS, DIAGNOSTICS, LOGS, SUPPORT, LICENSES }
+enum class Page { MORE, CAMERAS, ABOUT, PREFS, DIAGNOSTICS, LOGS, SUPPORT, LICENSES }
 
 enum class Tone { PLAIN, OK, WARN, BAD }
 
 data class Btn(val text: Msg, val act: Act, val enabled: Boolean = true)
 data class Banner(val text: Msg, val tone: Tone = Tone.WARN)
-data class Row(val label: Msg, val value: Msg, val tone: Tone)
+
+/** [act] 不是 NONE 時整列可以按。 */
+data class Row(val label: Msg, val value: Msg, val tone: Tone, val act: Act = Act.NONE)
 
 enum class StepStatus { DONE, CURRENT, NEXT }
 data class GuideStep(val title: Msg, val sub: Msg, val status: StepStatus)
@@ -48,7 +50,18 @@ sealed class Screen {
     data class Stopped(
         val title: Msg, val body: Msg, val banner: Banner?, val offerSave: Boolean, val saved: Boolean, val main: Btn, val more: Boolean,
     ) : Screen()
-    data class More(val canTest: Boolean, val cameraActive: Boolean, val banner: Banner?, val logs: Int) : Screen()
+    data class More(
+        val canTest: Boolean, val cameraActive: Boolean, val banner: Banner?, val logs: Int,
+        /** 目前或上次的相機；[canChoose] 為 false 時要先完成耳機的準備。 */
+        val camera: String? = null, val canChoose: Boolean = true,
+    ) : Screen()
+
+    /** 還沒連線：附近的相機清單。 */
+    data class Cameras(val list: List<CameraRow>, val banner: Banner?, val main: Btn?) : Screen()
+
+    /** 已經連線或正在連線的那一台。 */
+    data class CurrentCamera(val name: String?, val status: Msg, val connected: Boolean, val banner: Banner?) : Screen()
+    data class About(val version: String) : Screen()
     data class Preferences(val prefs: Prefs, val language: String) : Screen()
     data object Diagnostics : Screen()
     data class Logs(val count: Int, val last: String?, val banner: Banner?) : Screen()
@@ -88,8 +101,10 @@ enum class CalibrationLost { DATA_GAP, RECONNECTED, RESET }
 
 data class CameraStatus(
     val state: CameraSession.State, val stage: CameraStage, val issue: CameraIssue? = null, val detail: String = "", val vpn: Boolean = false,
-    val model: CameraModel? = null,
-)
+    val id: CameraId? = null,
+) {
+    val model get() = id?.model
+}
 
 data class PoseStatus(val canFollow: Boolean, val inReach: Boolean)
 data class LastRun(val job: CameraSession.Job, val result: RunResult)
@@ -117,6 +132,12 @@ data class UiInput(
     val bluetoothDenied: Boolean = false,
     /** null 代表還沒連過或已經中斷。 */
     val camera: CameraStatus? = null,
+    /** 上次連上或剛選的相機。 */
+    val chosen: CameraId? = null,
+    /** 相機頁掃描到的清單和問題。 */
+    val nearby: List<CameraRow> = emptyList(),
+    val scanIssue: CameraIssue? = null,
+    val version: String = "",
     val pose: PoseStatus? = null,
     val job: CameraSession.Job = CameraSession.Job.NONE,
     val run: RunState = RunState(centering = true),

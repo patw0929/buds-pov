@@ -61,6 +61,11 @@ class MainActivity : Activity(), UiActions {
     private var wasArmed = false
 
     private var camera: CameraSession? = null
+    private var chosen: CameraId? = null // 上次連上的，或剛選的；選的那台連上後才存起來
+    private var scan: CameraScan? = null // 只在相機頁開著時掃描
+    private var scanIssue: CameraIssue? = null
+    private var camerasFrom: Page? = null // 相機頁從哪裡進去，返回就回哪裡
+    private val version by lazy { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
     private var bluetoothDenied = false
     private var poseSeen = 0
     private var poseRate = 0.0
@@ -151,6 +156,7 @@ class MainActivity : Activity(), UiActions {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Trace.init(this)
         store = PrefsStore(getPreferences(MODE_PRIVATE))
+        chosen = store.camera
         host = ScreenHost(this, this)
         host.applyTheme(store.current.theme)
         tracker = HeadTracker(
@@ -211,6 +217,7 @@ class MainActivity : Activity(), UiActions {
             it.stopJob(leaving = true)
         }
         handler.removeCallbacks(tick)
+        stopScan()
         super.onPause()
     }
 
@@ -325,7 +332,15 @@ class MainActivity : Activity(), UiActions {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
             }
             Act.CONNECT -> onConnect()
-            Act.DISCONNECT -> disconnectCamera()
+            Act.DISCONNECT -> {
+                disconnectCamera()
+                if (page == Page.CAMERAS) page = null
+            }
+            Act.CHOOSE_CAMERA -> open(Page.CAMERAS)
+            Act.CHANGE_CAMERA -> { // 留在相機頁，接著就會開始找附近的相機
+                disconnectCamera()
+                askToScan()
+            }
             Act.CALIBRATE -> startCalibration()
             Act.CANCEL_CALIBRATION -> calibrator = null
             Act.START -> startFollow()
@@ -345,12 +360,25 @@ class MainActivity : Activity(), UiActions {
 
     override fun open(p: Page?) {
         if (p == Page.MORE && page == null) moveResult = null
+        if (p == Page.CAMERAS && page != p) {
+            camerasFrom = page
+            if (!linked()) askToScan()
+        }
         page = p
+    }
+
+    override fun pick(camera: CameraId) {
+        if (linked()) return
+        chosen = camera
+        page = null
+        stopScan() // 先停掉，連線時會自己再找一次
+        connectCamera()
     }
 
     override fun back() {
         when {
             page == Page.MORE -> page = null
+            page == Page.CAMERAS -> page = camerasFrom
             page != null -> page = Page.MORE
             calibrator != null -> calibrator = null
         }
@@ -476,6 +504,7 @@ class MainActivity : Activity(), UiActions {
                 bluetoothDenied = !granted
                 if (granted) connectCamera()
             }
+            REQUEST_SCAN -> bluetoothDenied = !granted
             REQUEST_HEADSET -> {
                 bluetoothDenied = !granted
                 checkHeadset()
@@ -487,7 +516,39 @@ class MainActivity : Activity(), UiActions {
         lastRun = null
         poseSeen = 0
         camera?.close()
-        camera = CameraSession(this)
+        camera = CameraSession(this, chosen)
+    }
+
+    private fun canScan() = CAMERA_PERMISSIONS.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+    private fun askToScan() {
+        if (!canScan()) requestPermissions(CAMERA_PERMISSIONS, REQUEST_SCAN)
+    }
+
+    /** 相機頁開著、又沒有連線時才掃描。失敗後不自動重試，離開再進來才會。 */
+    private fun updateScan() {
+        if (page != Page.CAMERAS || linked() || !canScan()) return stopScan()
+        val adapter = getSystemService(BluetoothManager::class.java)?.adapter
+        if (adapter?.isEnabled != true) {
+            stopScan()
+            scanIssue = CameraIssue.BLUETOOTH_OFF
+            return
+        }
+        val s = scan ?: CameraScan(adapter).takeIf { it.start() }?.also { scan = it }
+        scanIssue = if (s == null || s.failure != null) CameraIssue.BLUETOOTH_FAILED else null
+    }
+
+    private fun stopScan() {
+        scan?.close()
+        scan = null
+        scanIssue = null
+    }
+
+    /** 連上了才記住。這次沒收到名稱時，保留之前的 4 碼。 */
+    private fun rememberCamera(c: CameraSession) {
+        val found = c.found?.takeIf { c.state == CameraSession.State.CONNECTED } ?: return
+        chosen = if (found.tag.isEmpty() && chosen?.address == found.address) found.copy(tag = chosen!!.tag) else found
+        store.camera = chosen
     }
 
     private fun disconnectCamera() {
@@ -627,7 +688,9 @@ class MainActivity : Activity(), UiActions {
     }
 
     private fun render(now: Long) {
+        updateScan()
         val c = camera
+        c?.let(::rememberCamera)
         // 先讀 job 再讀結果：結果一定比 job 變成 NONE 更早寫好
         val job = c?.job ?: CameraSession.Job.NONE
         c?.finished?.takeIf { it !== seen }?.let {
@@ -674,7 +737,11 @@ class MainActivity : Activity(), UiActions {
                 drifting = headInput?.drifting == true,
                 steady = feed.steady,
                 bluetoothDenied = bluetoothDenied,
-                camera = c?.let { CameraStatus(it.state, it.stage, it.issue, it.detail, it.vpnActive, it.model) },
+                camera = c?.let { CameraStatus(it.state, it.stage, it.issue, it.detail, it.vpnActive, it.found) },
+                chosen = chosen,
+                nearby = scan?.list?.rows(now, store.camera?.address).orEmpty(),
+                scanIssue = scanIssue,
+                version = version,
                 pose = pose?.let { PoseStatus(it.canFollow, it.inReach) },
                 job = job,
                 run = c?.runState ?: RunState(centering = true),
@@ -720,6 +787,7 @@ class MainActivity : Activity(), UiActions {
         const val REQUEST_CAMERA = 1
         const val REQUEST_NOTIFY = 2
         const val REQUEST_HEADSET = 3
+        const val REQUEST_SCAN = 4
         const val ADB_WIRELESS = "toggle_adb_wireless"
         val CAMERA_PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
     }

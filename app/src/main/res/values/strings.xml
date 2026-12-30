@@ -108,7 +108,7 @@
     <string name="issue_bluetooth_off">Turn on Bluetooth first.</string>
     <string name="issue_wifi_off">Turn on Wi-Fi first.</string>
     <string name="issue_not_found">Camera not found. Turn it on, bring it close and close DJI Mimo.</string>
-    <string name="issue_multiple">Several cameras are nearby: %s. Keep only one on.</string>
+    <string name="issue_multiple">Several cameras are nearby. Choose the one to connect.</string>
     <string name="issue_unsupported">Found %s, which is not a model the app can use, so it was not connected.</string>
     <string name="issue_bluetooth_failed">Bluetooth connection failed. Try again.</string>
     <string name="issue_bluetooth_lost">The camera’s Bluetooth dropped. Try again.</string>
@@ -393,4 +393,25 @@
     <string name="back_again_plain">Press back again to leave</string>
     <string name="banner_untested">%s has not been tested and may not work. Use it at your own risk. Stand the camera securely and try More → Gimbal test first.</string>
     <string name="banner_untested_mode">%s has not been tested and may not work. Use it at your own risk. Set the camera to its stabilized mode first, because the app cannot check the mode on this model. Then stand the camera securely and try More → Gimbal test.</string>
+
+    <!-- 選相機與關於 -->
+    <string name="cam_title">Choose camera</string>
+    <string name="btn_choose_camera">Choose camera</string>
+    <string name="cam_nearby">Nearby cameras</string>
+    <string name="cam_searching">Looking for Pocket cameras…</string>
+    <string name="cam_searching_body">Turn on the camera near your phone and close DJI Mimo.</string>
+    <string name="cam_closer">The four characters match the end of the camera’s name. Move closer for a stronger signal.</string>
+    <string name="cam_untested">The four characters match the end of the camera’s name. Models in yellow are untested.</string>
+    <string name="cam_last">Last used · %s</string>
+    <string name="cam_strong">Strong</string>
+    <string name="cam_medium">Medium</string>
+    <string name="cam_weak">Weak</string>
+    <string name="cam_gone">No signal</string>
+    <string name="cam_change">Choose another camera</string>
+    <string name="issue_chosen_not_found">Your camera was not found. Turn it on, bring it close and close DJI Mimo, or choose another one.</string>
+    <string name="more_about">About this app</string>
+    <string name="about_version">Version</string>
+    <string name="about_author">Author</string>
+    <string name="about_source">Source code</string>
+    <string name="cam_name" translatable="false">%s</string>
 </resources>

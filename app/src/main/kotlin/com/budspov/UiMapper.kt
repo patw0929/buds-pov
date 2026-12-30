@@ -277,6 +277,7 @@ object UiMapper {
                 Msg(R.string.row_camera),
                 Msg(if (connected) R.string.camera_on else if (connecting) R.string.camera_busy else R.string.camera_off),
                 if (connected) Tone.OK else Tone.PLAIN,
+                if (connecting) Act.NONE else Act.CHOOSE_CAMERA,
             ),
         )
         val (title, body) = when {
@@ -307,18 +308,21 @@ object UiMapper {
             )
             else -> untested(i) ?: helperReminder(i) ?: logProblem(i)
         }
+        // 附近有好幾台，重試也沒有用；找不到上次那台時，可能只是沒開機，所以兩種都給
+        val choose = Btn(Msg(R.string.btn_choose_camera), Act.CHOOSE_CAMERA)
         val bluetooth = Btn(Msg(R.string.btn_bluetooth), Act.BLUETOOTH)
         return Screen.Setup(
             Msg(title), Msg(body), i.headData, connected, rows, banner,
             main = when {
                 connecting -> Btn(Msg(R.string.btn_cancel), Act.DISCONNECT)
                 i.bluetoothDenied && !connected -> Btn(Msg(R.string.open_app_settings), Act.APP_SETTINGS)
+                failed && c.issue == CameraIssue.MULTIPLE -> choose
                 !connected -> Btn(Msg(R.string.btn_connect), Act.CONNECT)
                 !i.headData -> bluetooth
                 !i.steady -> Btn(Msg(R.string.btn_wait_steady), Act.NONE, false)
                 else -> Btn(Msg(R.string.btn_calibrate), Act.CALIBRATE)
             },
-            second = if (!i.headData && !connected && !connecting) bluetooth else null,
+            second = if (failed && c.issue == CameraIssue.CHOSEN_NOT_FOUND) choose else if (!i.headData && !connected && !connecting) bluetooth else null,
         )
     }
 
@@ -356,7 +360,8 @@ object UiMapper {
         CameraIssue.BLUETOOTH_OFF -> Msg(R.string.issue_bluetooth_off)
         CameraIssue.WIFI_OFF -> Msg(R.string.issue_wifi_off)
         CameraIssue.NOT_FOUND -> Msg(R.string.issue_not_found)
-        CameraIssue.MULTIPLE -> Msg(R.string.issue_multiple, c.detail)
+        CameraIssue.MULTIPLE -> Msg(R.string.issue_multiple)
+        CameraIssue.CHOSEN_NOT_FOUND -> Msg(R.string.issue_chosen_not_found)
         CameraIssue.UNSUPPORTED -> Msg(R.string.issue_unsupported, c.detail.ifEmpty { "DJI ?" })
         CameraIssue.BLUETOOTH_FAILED -> Msg(R.string.issue_bluetooth_failed)
         CameraIssue.BLUETOOTH_LOST -> Msg(R.string.issue_bluetooth_lost)
@@ -401,6 +406,22 @@ object UiMapper {
 
     // ---- 更多 ----
 
+    private fun cameras(i: UiInput): Screen {
+        val c = i.camera
+        if (c != null && c.state != State.ENDED) {
+            val connected = c.state == State.CONNECTED
+            return Screen.CurrentCamera(
+                (c.id ?: i.chosen)?.label, if (connected) Msg(R.string.camera_on) else Msg(stage(c.stage)), connected, untested(i),
+            )
+        }
+        val problem = when {
+            i.bluetoothDenied -> Banner(Msg(R.string.bluetooth_denied))
+            i.scanIssue != null -> Banner(issue(CameraStatus(State.ENDED, CameraStage.SEARCHING, i.scanIssue)), Tone.BAD)
+            else -> null
+        }
+        return Screen.Cameras(i.nearby, problem, if (i.bluetoothDenied) Btn(Msg(R.string.open_app_settings), Act.APP_SETTINGS) else null)
+    }
+
     private fun page(i: UiInput, page: Page): Screen = when (page) {
         Page.MORE -> Screen.More(
             canTest = i.camera?.state == State.CONNECTED,
@@ -414,7 +435,11 @@ object UiMapper {
                 }
             } ?: logProblem(i),
             logs = i.logs,
+            camera = (i.camera?.takeIf { it.state != State.ENDED }?.id ?: i.chosen)?.label,
+            canChoose = !needsGuide(i),
         )
+        Page.CAMERAS -> cameras(i)
+        Page.ABOUT -> Screen.About(i.version)
         Page.PREFS -> Screen.Preferences(i.prefs, i.language)
         Page.DIAGNOSTICS -> Screen.Diagnostics
         Page.LOGS -> Screen.Logs(i.logs, i.lastLog, logProblem(i))

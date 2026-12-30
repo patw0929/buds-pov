@@ -107,7 +107,7 @@
     <string name="issue_bluetooth_off">請先打開手機的藍牙。</string>
     <string name="issue_wifi_off">請先打開手機的 Wi-Fi。</string>
     <string name="issue_not_found">找不到相機。把相機開機、靠近手機，並關掉 DJI Mimo。</string>
-    <string name="issue_multiple">附近有多台可以連的相機：%s。請只開一台。</string>
+    <string name="issue_multiple">附近有多台相機，請選一台。</string>
     <string name="issue_unsupported">找到的是 %s，不是可以連的機型，所以不連線。</string>
     <string name="issue_bluetooth_failed">藍牙連線失敗，請再試一次。</string>
     <string name="issue_bluetooth_lost">相機的藍牙斷線了，請再試一次。</string>
@@ -392,4 +392,24 @@
     <string name="back_again_plain">再按一次離開</string>
     <string name="banner_untested">%s 還沒有測試過，可能不支援，請自行注意。先把相機立穩，用「更多 → 雲台測試」確認方向和停止都正常。</string>
     <string name="banner_untested_mode">%s 還沒有測試過，可能不支援，請自行注意。請先把相機切到「增穩」模式，App 無法檢查這支相機的模式。再把相機立穩，用「更多 → 雲台測試」確認方向和停止都正常。</string>
+
+    <!-- 選相機與關於 -->
+    <string name="cam_title">選擇相機</string>
+    <string name="btn_choose_camera">選擇相機</string>
+    <string name="cam_nearby">附近的相機</string>
+    <string name="cam_searching">正在找附近的 Pocket…</string>
+    <string name="cam_searching_body">相機開機並靠近手機，關掉 DJI Mimo。</string>
+    <string name="cam_closer">4 碼和相機名稱的結尾相同。靠近一點，訊號會變強。</string>
+    <string name="cam_untested">4 碼和相機名稱的結尾相同。黃色的機型還沒有測試過。</string>
+    <string name="cam_last">上次 · %s</string>
+    <string name="cam_strong">強</string>
+    <string name="cam_medium">中</string>
+    <string name="cam_weak">弱</string>
+    <string name="cam_gone">沒訊號</string>
+    <string name="cam_change">換一台相機</string>
+    <string name="issue_chosen_not_found">找不到選定的相機。請開機、靠近手機並關掉 DJI Mimo，或改選另一台。</string>
+    <string name="more_about">關於 App</string>
+    <string name="about_version">版本</string>
+    <string name="about_author">作者</string>
+    <string name="about_source">原始碼</string>
 </resources>

@@ -45,7 +45,8 @@ class UiMapperTest {
         for (x in CameraIssue.entries) {
             val v = of<Screen.Setup>(UiInput(camera = CameraStatus(State.ENDED, CameraStage.SEARCHING, x, "OsmoPocket4P-1")))
             assertEquals(Tone.BAD, v.banner!!.tone)
-            assertEquals(Act.CONNECT, v.main.act)
+            assertEquals(if (x == CameraIssue.MULTIPLE) Act.CHOOSE_CAMERA else Act.CONNECT, v.main.act)
+            if (x == CameraIssue.CHOSEN_NOT_FOUND) assertEquals(Act.CHOOSE_CAMERA, v.second!!.act)
         }
         val v = of<Screen.Setup>(UiInput(camera = CameraStatus(State.ENDED, CameraStage.SEARCHING, CameraIssue.UNSUPPORTED, "OsmoPocket4P-1")))
         assertEquals(Msg(R.string.issue_unsupported, "OsmoPocket4P-1"), v.banner!!.text)
@@ -54,7 +55,7 @@ class UiMapperTest {
     @Test
     fun untestedCamerasWorkButAreFlagged() {
         for (m in CameraModel.entries) {
-            val c = on.copy(model = m)
+            val c = on.copy(id = CameraId("00:11:22:33:44:55", m))
             val warning = Banner(Msg(if (m == CameraModel.POCKET_3) R.string.banner_untested_mode else R.string.banner_untested, m.label)).takeIf { !m.verified }
             assertEquals(warning, of<Screen.Setup>(UiInput(camera = c, pose = good)).banner)
             val v = of<Screen.Ready>(ready.copy(camera = c))
@@ -263,6 +264,34 @@ class UiMapperTest {
         assertEquals(Msg(R.string.test_failed, Msg(R.string.stop_wrong_way)), of<Screen.More>(failed).banner!!.text)
         for (p in Page.entries) UiMapper.map(ready.copy(page = p))
         assertNotNull(of<Screen.Logs>(ready.copy(page = Page.LOGS, logProblem = Incidents.Problem.FULL)).banner)
+    }
+
+    @Test
+    fun cameraPageListsOrShowsTheCurrentOne() {
+        val id = CameraId("00:11:22:33:44:55", CameraModel.POCKET_4, "1A2B")
+        val page = UiInput(page = Page.CAMERAS)
+        val rows = listOf(CameraRow(id, Signal.STRONG, true))
+        assertEquals(Screen.Cameras(rows, null, null), of<Screen.Cameras>(page.copy(nearby = rows)))
+        // 上次連線失敗後也要能選
+        assertEquals(rows, of<Screen.Cameras>(page.copy(nearby = rows, camera = on.copy(state = State.ENDED, issue = CameraIssue.MULTIPLE))).list)
+        assertEquals(Msg(R.string.issue_bluetooth_off), of<Screen.Cameras>(page.copy(scanIssue = CameraIssue.BLUETOOTH_OFF)).banner!!.text)
+        assertEquals(Act.APP_SETTINGS, of<Screen.Cameras>(page.copy(bluetoothDenied = true)).main!!.act)
+        val now = of<Screen.CurrentCamera>(page.copy(camera = on.copy(id = id)))
+        assertTrue(now.connected)
+        assertEquals("Osmo Pocket 4 · 1A2B", now.name)
+        assertEquals(Msg(R.string.stage_wifi), of<Screen.CurrentCamera>(page.copy(camera = CameraStatus(State.CONNECTING, CameraStage.JOIN_WIFI))).status)
+        of<Screen.Running>(ready.copy(page = Page.CAMERAS, job = Job.FOLLOW))
+    }
+
+    @Test
+    fun moreShowsTheRememberedCamera() {
+        val id = CameraId("00:11:22:33:44:55", CameraModel.POCKET_4)
+        val v = of<Screen.More>(UiInput(page = Page.MORE, chosen = id))
+        assertEquals("Osmo Pocket 4 · 4455", v.camera)
+        assertTrue(v.canChoose)
+        // 引導畫面看不到連線進度，所以要先完成
+        assertFalse(of<Screen.More>(UiInput(page = Page.MORE, sensor = false, unlock = HeadUnlock.State.ADB_OFF)).canChoose)
+        assertEquals("0.10.0", of<Screen.About>(UiInput(page = Page.ABOUT, version = "0.10.0")).version)
     }
 
     @Test

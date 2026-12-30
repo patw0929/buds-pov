@@ -101,7 +101,7 @@ Then pair:
 > [!TIP]
 > Missed the notification, closed the window or waited more than about 2 minutes? Go back to Buds POV and tap **Start pairing** again. The code is different each time, so type the newest one.
 
-**3. Connect the camera.** Turn it on near the phone, close DJI Mimo and any VPN, then tap **Connect camera**. Approve the request on the camera screen, then allow the phone to join the camera's Wi-Fi.
+**3. Connect the camera.** Turn it on near the phone, close DJI Mimo and any VPN, then tap **Connect camera**. Approve the request on the camera screen, then allow the phone to join the camera's Wi-Fi. The app remembers this camera and connects only to it next time. With several cameras nearby, or to switch, open **More → Choose camera**; the four characters match the end of the camera's name.
 
 ## Every time you use it
 
